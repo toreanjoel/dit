@@ -55,20 +55,73 @@ function draw(response: unknown): void {
   );
 }
 
-applyTokens();
-fetch("/admin/library")
-  .then(async (response) => {
-    if (response.status === 401) {
+/** Show the sign-in form and clear the status line. */
+function showLogin(message: string | null): void {
+  const form = document.querySelector<HTMLFormElement>("#login")!;
+  form.hidden = false;
+  document.querySelector<HTMLElement>("#status")!.textContent =
+    message ?? "Not signed in.";
+  form.querySelector<HTMLInputElement>("#password")!.focus();
+}
+
+/** Hide the sign-in form again. */
+function hideLogin(): void {
+  document.querySelector<HTMLFormElement>("#login")!.hidden = true;
+}
+
+/** Load the library and draw it; show the sign-in form when not signed in. */
+function load(): Promise<void> {
+  return fetch("/admin/library")
+    .then(async (response) => {
+      if (response.status === 401) {
+        showLogin(null);
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`The server answered ${response.status}.`);
+      }
+      hideLogin();
+      draw(await response.json());
+    })
+    .catch((error: unknown) => {
       document.querySelector<HTMLElement>("#status")!.textContent =
-        "Not signed in. Sign in on the server to see the documents.";
-      return;
-    }
-    if (!response.ok) {
-      throw new Error(`The server answered ${response.status}.`);
-    }
-    draw(await response.json());
+        error instanceof Error ? error.message : "The server could not be reached.";
+    })
+    .then(() => undefined);
+}
+
+/** Send the password to `POST /admin/login` and load the library on success. */
+function signIn(password: string): Promise<void> {
+  const errorLine = document.querySelector<HTMLElement>("#login-error")!;
+  errorLine.hidden = true;
+  return fetch("/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password }),
   })
-  .catch((error: unknown) => {
-    document.querySelector<HTMLElement>("#status")!.textContent =
-      error instanceof Error ? error.message : "The server could not be reached.";
-  });
+    .then(async (response) => {
+      if (response.status === 401) {
+        errorLine.textContent = "Wrong password.";
+        errorLine.hidden = false;
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`The server answered ${response.status}.`);
+      }
+      return load();
+    })
+    .catch((error: unknown) => {
+      errorLine.textContent =
+        error instanceof Error ? error.message : "The server could not be reached.";
+      errorLine.hidden = false;
+    })
+    .then(() => undefined);
+}
+
+applyTokens();
+document.querySelector<HTMLFormElement>("#login")!.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const password = document.querySelector<HTMLInputElement>("#password")!.value;
+  void signIn(password);
+});
+void load();
