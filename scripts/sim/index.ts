@@ -1,6 +1,9 @@
 import { createPairingCode } from "../../apps/server/src/pairing.js";
 import { openDatabase } from "../../apps/server/src/db.js";
 import { call, pair, saveIdentity, SERVER_URL } from "./client.js";
+import { compile } from "../../packages/compiler/src/index.js";
+import { readLibrary } from "../../apps/server/src/library.js";
+import { readConfig } from "../../apps/server/src/config.js";
 
 /**
  * The simulator: it stands in for the phone and the watch, so one command
@@ -10,7 +13,7 @@ import { call, pair, saveIdentity, SERVER_URL } from "./client.js";
  * signing rules — every request is signed exactly as a device signs it.
  *
  * Commands: `pair <code>`, `code <morse>`, `upload <default|document-id>`,
- * `status`, and `all <document-id>` which runs the whole path in order.
+ * `status` and `show <default|document-id>`, which prints the compiled program for the Investec IDE.
  */
 async function main(): Promise<void> {
   const [command, argument] = process.argv.slice(2);
@@ -52,6 +55,21 @@ async function main(): Promise<void> {
         target,
       });
       console.log(JSON.stringify(answer, null, 2));
+      return;
+    }
+    case "show": {
+      // Print the compiled program, so it can be pasted into the Investec IDE.
+      const config = readConfig();
+      const db = openDatabase(config.dataDir);
+      const stored = readLibrary(db);
+      db.close();
+      if (!stored) throw new Error("no library saved. Run: pnpm seed-default");
+      const target =
+        !argument || argument === "default"
+          ? ({ kind: "default" } as const)
+          : ({ kind: "custom", id: argument } as const);
+      const compiled = compile(stored.library, target, Date.now());
+      console.log(compiled.code);
       return;
     }
     case "status": {
