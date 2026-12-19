@@ -16,6 +16,7 @@ These are true as tested. Code must agree with them.
 | A time check in card code ends by itself. No new upload is needed. | 2026-12-19 | Simulator |
 | After an approval the `afterTransaction` hook runs. After a decline the `afterDecline` hook runs. | 2026-12-19 | Simulator |
 | Nothing in `authorization` says whether a purchase was online or in person. | 2026-12-19 | Simulator |
+| All 16 MCC codes in the section 5 shop lists are in Investec's supported merchant list (283 codes, supplied by the author). | 2026-12-19 | Author-supplied list |
 
 ## Check V1: what does card code receive?
 
