@@ -33,6 +33,12 @@ importers:
         specifier: ^2.0.0
         version: 2.1.9(@types/node@22.20.8)
 
+  packages/compiler:
+    dependencies:
+      '@dit/schema':
+        specifier: workspace:*
+        version: link:../schema
+
   packages/investec:
     dependencies:
       investec-api:

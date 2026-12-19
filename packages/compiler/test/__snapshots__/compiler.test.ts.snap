@@ -1,0 +1,256 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`compile > snapshots the compiled code for each target 1`] = `
+{
+  "code": "// dit v1
+const DIT = {"v":1,"mode":"documents","uploadedAt":1797681720000,"default":[{"limit":30000,"mcc":null}],"custom":null};
+
+// The only place that knows Investec's field names. Confirmed by check V1: both arrive as strings.
+const read = (authorization) => ({
+  cents: Number(authorization.centsAmount),
+  mcc: Number(authorization.merchant.category.code),
+});
+
+const fits = (clause, tx) =>
+  (clause.limit === null || tx.cents < clause.limit) &&
+  (clause.mcc === null || clause.mcc.includes(tx.mcc));
+
+const decide = (authorization, now) => {
+  if (DIT.mode === "open") return true;
+  const tx = read(authorization);
+  if (!Number.isFinite(tx.cents) || tx.cents <= 0) return false;
+  if (DIT.default.some((clause) => fits(clause, tx))) return true;
+  const custom = DIT.custom;
+  if (custom === null) return false;
+  if (custom.expiresAt !== null && now >= custom.expiresAt) return false;
+  return custom.clauses.some((clause) => fits(clause, tx));
+};
+
+const beforeTransaction = async (authorization) => {
+  try {
+    return decide(authorization, Date.now());
+  } catch (error) {
+    return false; // any surprise declines
+  }
+};
+
+const afterTransaction = async (transaction) => {};
+const afterDecline = async (transaction) => {};",
+  "data": {
+    "custom": null,
+    "default": [
+      {
+        "limit": 30000,
+        "mcc": null,
+      },
+    ],
+    "mode": "documents",
+    "uploadedAt": 1797681720000,
+    "v": 1,
+  },
+  "hash": "f05f2c2c8b786781e4d3f166ebd1195d0210cbe533ba1f02f454ec9ca5beb250",
+  "target": {
+    "kind": "default",
+  },
+}
+`;
+
+exports[`compile > snapshots the compiled code for each target 2`] = `
+{
+  "code": "// dit v1
+const DIT = {"v":1,"mode":"documents","uploadedAt":1797681720000,"default":[{"limit":30000,"mcc":null}],"custom":{"id":"groceries","clauses":[{"limit":80000,"mcc":[5411,5422,5441,5451,5462,5499]}],"expiresAt":1797683520000}};
+
+// The only place that knows Investec's field names. Confirmed by check V1: both arrive as strings.
+const read = (authorization) => ({
+  cents: Number(authorization.centsAmount),
+  mcc: Number(authorization.merchant.category.code),
+});
+
+const fits = (clause, tx) =>
+  (clause.limit === null || tx.cents < clause.limit) &&
+  (clause.mcc === null || clause.mcc.includes(tx.mcc));
+
+const decide = (authorization, now) => {
+  if (DIT.mode === "open") return true;
+  const tx = read(authorization);
+  if (!Number.isFinite(tx.cents) || tx.cents <= 0) return false;
+  if (DIT.default.some((clause) => fits(clause, tx))) return true;
+  const custom = DIT.custom;
+  if (custom === null) return false;
+  if (custom.expiresAt !== null && now >= custom.expiresAt) return false;
+  return custom.clauses.some((clause) => fits(clause, tx));
+};
+
+const beforeTransaction = async (authorization) => {
+  try {
+    return decide(authorization, Date.now());
+  } catch (error) {
+    return false; // any surprise declines
+  }
+};
+
+const afterTransaction = async (transaction) => {};
+const afterDecline = async (transaction) => {};",
+  "data": {
+    "custom": {
+      "clauses": [
+        {
+          "limit": 80000,
+          "mcc": [
+            5411,
+            5422,
+            5441,
+            5451,
+            5462,
+            5499,
+          ],
+        },
+      ],
+      "expiresAt": 1797683520000,
+      "id": "groceries",
+    },
+    "default": [
+      {
+        "limit": 30000,
+        "mcc": null,
+      },
+    ],
+    "mode": "documents",
+    "uploadedAt": 1797681720000,
+    "v": 1,
+  },
+  "hash": "f74beae10d48805a4a900d8dc74aa19cebc33f5a6b421a4a0c460081f852dc63",
+  "target": {
+    "id": "groceries",
+    "kind": "custom",
+  },
+}
+`;
+
+exports[`compile > snapshots the compiled code for each target 3`] = `
+{
+  "code": "// dit v1
+const DIT = {"v":1,"mode":"documents","uploadedAt":1797681720000,"default":[{"limit":30000,"mcc":null}],"custom":{"id":"errands","clauses":[{"limit":80000,"mcc":[5411,5422,5441,5451,5462,5499]},{"limit":40000,"mcc":[5912]}],"expiresAt":1797685320000}};
+
+// The only place that knows Investec's field names. Confirmed by check V1: both arrive as strings.
+const read = (authorization) => ({
+  cents: Number(authorization.centsAmount),
+  mcc: Number(authorization.merchant.category.code),
+});
+
+const fits = (clause, tx) =>
+  (clause.limit === null || tx.cents < clause.limit) &&
+  (clause.mcc === null || clause.mcc.includes(tx.mcc));
+
+const decide = (authorization, now) => {
+  if (DIT.mode === "open") return true;
+  const tx = read(authorization);
+  if (!Number.isFinite(tx.cents) || tx.cents <= 0) return false;
+  if (DIT.default.some((clause) => fits(clause, tx))) return true;
+  const custom = DIT.custom;
+  if (custom === null) return false;
+  if (custom.expiresAt !== null && now >= custom.expiresAt) return false;
+  return custom.clauses.some((clause) => fits(clause, tx));
+};
+
+const beforeTransaction = async (authorization) => {
+  try {
+    return decide(authorization, Date.now());
+  } catch (error) {
+    return false; // any surprise declines
+  }
+};
+
+const afterTransaction = async (transaction) => {};
+const afterDecline = async (transaction) => {};",
+  "data": {
+    "custom": {
+      "clauses": [
+        {
+          "limit": 80000,
+          "mcc": [
+            5411,
+            5422,
+            5441,
+            5451,
+            5462,
+            5499,
+          ],
+        },
+        {
+          "limit": 40000,
+          "mcc": [
+            5912,
+          ],
+        },
+      ],
+      "expiresAt": 1797685320000,
+      "id": "errands",
+    },
+    "default": [
+      {
+        "limit": 30000,
+        "mcc": null,
+      },
+    ],
+    "mode": "documents",
+    "uploadedAt": 1797681720000,
+    "v": 1,
+  },
+  "hash": "2f0e3566c4c42623e16768ec494dfa91c71dd0e9bb1d136c1bfda2d126bda2eb",
+  "target": {
+    "id": "errands",
+    "kind": "custom",
+  },
+}
+`;
+
+exports[`compile > snapshots the compiled code for each target 4`] = `
+{
+  "code": "// dit v1
+const DIT = {"v":1,"mode":"open","uploadedAt":1797681720000,"default":[],"custom":null};
+
+// The only place that knows Investec's field names. Confirmed by check V1: both arrive as strings.
+const read = (authorization) => ({
+  cents: Number(authorization.centsAmount),
+  mcc: Number(authorization.merchant.category.code),
+});
+
+const fits = (clause, tx) =>
+  (clause.limit === null || tx.cents < clause.limit) &&
+  (clause.mcc === null || clause.mcc.includes(tx.mcc));
+
+const decide = (authorization, now) => {
+  if (DIT.mode === "open") return true;
+  const tx = read(authorization);
+  if (!Number.isFinite(tx.cents) || tx.cents <= 0) return false;
+  if (DIT.default.some((clause) => fits(clause, tx))) return true;
+  const custom = DIT.custom;
+  if (custom === null) return false;
+  if (custom.expiresAt !== null && now >= custom.expiresAt) return false;
+  return custom.clauses.some((clause) => fits(clause, tx));
+};
+
+const beforeTransaction = async (authorization) => {
+  try {
+    return decide(authorization, Date.now());
+  } catch (error) {
+    return false; // any surprise declines
+  }
+};
+
+const afterTransaction = async (transaction) => {};
+const afterDecline = async (transaction) => {};",
+  "data": {
+    "custom": null,
+    "default": [],
+    "mode": "open",
+    "uploadedAt": 1797681720000,
+    "v": 1,
+  },
+  "hash": "b1b831f3c70de8a00063cdff98e49ad899f98d6162fea67eff5f79d30be4348f",
+  "target": {
+    "kind": "open",
+  },
+}
+`;
