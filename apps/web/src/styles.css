@@ -472,6 +472,36 @@ button:focus-visible,
   border-bottom: 1px dashed var(--hairline);
 }
 
+/* The number field takes the token's place in the line: same chip, same
+   colour, sized to a few digits, with no gap under the text. */
+.name-row input.token-input {
+  display: inline-block;
+  width: 5ch;
+  font: inherit;
+  font-family: var(--font-mono);
+  line-height: 1.2;
+  vertical-align: baseline;
+  text-align: center;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 0 0.3rem;
+  margin: 0 0.1rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.name-row input.token-input-money {
+  color: var(--money);
+}
+
+.name-row input.token-input-minutes {
+  color: var(--time);
+}
+
+.editor-sheet .sentence-line .token {
+  line-height: 1.2;
+  vertical-align: baseline;
+}
+
 /* Text for screen readers only. */
 .visually-hidden {
   position: absolute;

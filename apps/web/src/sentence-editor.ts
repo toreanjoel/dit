@@ -171,7 +171,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   nameRow.append(
     label("Name", "doc-name"),
     nameInput,
-    label("Rule — click a coloured word to change it"),
+    label("Rule: click a coloured word to change it"),
     line,
     label("Add to the rule"),
     hints,
