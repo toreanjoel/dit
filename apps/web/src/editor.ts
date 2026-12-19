@@ -1,9 +1,11 @@
 import {
   CustomDocument,
+  DefaultDocument,
   Library,
   renderSentence,
   SHOP_TYPES,
   ShopType,
+  type Document,
   type Library as LibraryType,
 } from "@dit/schema";
 
@@ -47,7 +49,7 @@ export interface ClauseDraft {
   shop: ShopToken;
 }
 
-/** The form state of one custom document. */
+/** The form state of one document, new or being edited. */
 export interface Draft {
   /** The document name, 1 to 24 characters. */
   name: string;
@@ -57,6 +59,11 @@ export interface Draft {
   minutes: MinutesToken;
   /** The clauses, joined by "or"; a new document has one clause. */
   clauses: ClauseDraft[];
+  /** The kind of document being edited; a new document is always custom. */
+  kind?: "default" | "custom";
+  /** The id of the document being edited, kept when the name changes; a
+   *  new document has none and its id comes from the name. */
+  id?: string;
 }
 
 /**
@@ -101,7 +108,7 @@ export function canAdd(draft: Draft): { and: boolean; or: boolean; for: boolean 
   return {
     and: last !== undefined && !last.shop.present,
     or: draft.clauses.length < 8,
-    for: !draft.minutes.present,
+    for: draft.kind !== "default" && !draft.minutes.present,
   };
 }
 
@@ -141,12 +148,14 @@ export function plainProblem(draft: Draft): string | undefined {
 
 /**
  * The document a complete draft describes, or the first problem with it.
+ * A draft editing an existing document keeps its id; a new one takes its id
+ * from the name.
  *
  * @param draft - the form state.
  * @returns the document, or the first problem in plain words or schema words.
  */
 export function draftToDocument(draft: Draft):
-  | { ok: true; document: CustomDocument }
+  | { ok: true; document: CustomDocument | DefaultDocument }
   | { ok: false; message: string } {
   const problem = plainProblem(draft);
   if (problem !== undefined) return { ok: false, message: problem };
@@ -160,21 +169,72 @@ export function draftToDocument(draft: Draft):
     }
     return { conditions };
   });
-  const candidate: unknown = {
-    id: idFromName(draft.name),
-    name: draft.name,
-    kind: "custom",
-    ...(draft.code !== "" ? { code: draft.code } : {}),
-    ...(draft.minutes.present ? { minutes: draft.minutes.minutes } : {}),
-    clauses,
-  };
-  const parsed = CustomDocument.safeParse(candidate);
+  const id = draft.id ?? idFromName(draft.name);
+  const candidate: unknown =
+    draft.kind === "default"
+      ? {
+          id,
+          name: draft.name,
+          kind: "default",
+          ...(draft.code !== "" ? { code: draft.code } : {}),
+          clauses,
+        }
+      : {
+          id,
+          name: draft.name,
+          kind: "custom",
+          ...(draft.code !== "" ? { code: draft.code } : {}),
+          ...(draft.minutes.present ? { minutes: draft.minutes.minutes } : {}),
+          clauses,
+        };
+  const parsed =
+    draft.kind === "default" ? DefaultDocument.safeParse(candidate) : CustomDocument.safeParse(candidate);
   if (!parsed.success) {
     const first = parsed.error.issues[0]!;
     const where = first.path.length > 0 ? ` (${first.path.join(".")})` : "";
     return { ok: false, message: `${first.message}${where}` };
   }
   return { ok: true, document: parsed.data };
+}
+
+/**
+ * The draft that opens a saved document in the editor, the way back from
+ * `draftToDocument`. Editing keeps the document's id and kind, so saving
+ * replaces the saved document instead of adding another (SPEC section 8:
+ * the documents page is where documents are created or edited).
+ *
+ * @param document - the saved document to edit.
+ * @returns the draft with the document's name, code, duration and clauses.
+ */
+export function documentToDraft(document: Document): Draft {
+  const clauses = document.clauses.map((clause) => {
+    let amount: AmountToken = { present: false, op: "under", cents: undefined };
+    let shop: ShopToken = { present: false, shop: undefined };
+    for (const condition of clause.conditions) {
+      if (condition.type === "amount") {
+        amount = { present: true, op: condition.op, cents: condition.cents };
+      } else {
+        shop = { present: true, shop: condition.shop };
+      }
+    }
+    return { amount, shop };
+  });
+  return {
+    kind: document.kind,
+    id: document.id,
+    name: document.name,
+    code: document.code ?? "",
+    minutes: {
+      present: document.kind === "custom" && document.minutes !== undefined,
+      minutes: document.kind === "custom" ? document.minutes : undefined,
+    },
+    // A document with no clauses ("Allow nothing.") opens with one empty
+    // clause, the way a new draft does.
+    clauses:
+      clauses.length > 0
+        ? clauses
+        : [{ amount: { present: true, op: "under", cents: undefined }, shop: { present: false, shop: undefined } }],
+  };
 }
 
 /**
@@ -213,10 +273,12 @@ export function sentenceOf(draft: Draft): string {
 }
 
 /**
- * Add a draft document to a library and check the result against the schema,
- * so the page refuses a bad save before the server sees it (SPEC section 5).
+ * Put a draft document into a library and check the result against the
+ * schema, so the page refuses a bad save before the server sees it (SPEC
+ * section 5). A draft editing an existing document replaces it in place; a
+ * draft editing the default replaces the default.
  *
- * @param draft - the form state to add.
+ * @param draft - the form state to put in.
  * @param library - the library as it is on the server; `null` when nothing
  *   is saved yet.
  * @returns the library to send to `PUT /admin/library`, or the first problem.
@@ -228,7 +290,17 @@ export function draftIntoLibrary(
   const built = draftToDocument(draft);
   if (!built.ok) return built;
   const base: LibraryType = library ?? { version: 1, revision: 0, default: null, customs: [] };
-  const candidate = { ...base, customs: [...base.customs, built.document] };
+  let candidate: unknown;
+  if (built.document.kind === "default") {
+    candidate = { ...base, default: built.document };
+  } else if (draft.id !== undefined && base.customs.some((doc) => doc.id === draft.id)) {
+    candidate = {
+      ...base,
+      customs: base.customs.map((doc) => (doc.id === built.document.id ? built.document : doc)),
+    };
+  } else {
+    candidate = { ...base, customs: [...base.customs, built.document] };
+  }
   const parsed = Library.safeParse(candidate);
   if (!parsed.success) {
     const first = parsed.error.issues[0]!;
