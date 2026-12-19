@@ -108,6 +108,35 @@ keeps no timers and undoes nothing.
 **Still to do:** repeat with the real template, where a default sits underneath,
 and on a real purchase.
 
+## Check V1 and V2, re-run with the validate scripts
+
+**Date:** 2026-12-19, Investec Online card code simulator.
+
+**Code or steps used:**
+
+```text
+pnpm validate:v1          (printed the code; pasted into the simulator)
+# ran a simulated purchase, copied the execution view
+pbpaste | pnpm validate:v1 -
+pnpm validate:v2 1797690597517 1797690594984
+```
+
+**Result:**
+The script dug the authorization object out of the simulator's execution view
+and masked it: `centsAmount` is the string "10000" and
+`merchant.category.code` is the string "5462" — the same shape as the first V1
+entry. The card's `Date.now()` was 1797690597517, which is 2533 ms after the
+purchase's own `dateTime`.
+
+**What it means for the build:** the field paths `read()` depends on are stable
+across runs, and `scripts/validate` now reproduces V1 and V2 without hand
+copying. The card clock stays within a few seconds of the purchase time, so a
+small margin is enough when writing end times.
+
+**Still to do:** nothing for V1 and V2. The first V2 entry's "measure the
+difference" is answered by this run (2533 ms); repeating on a real purchase
+remains open.
+
 ## Things that went wrong, and why
 
 - **First expiry test declined straight away.** The end time was left at the
