@@ -35,8 +35,10 @@ const MOON_ICON = icon('<path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6
 const EDIT_ICON = icon('<path d="M10.5 2.5l3 3L6 13H3v-3z"/>');
 /** Upload to the card. */
 const UPLOAD_ICON = icon('<path d="M8 11V2.5M4.5 6L8 2.5 11.5 6M2.5 13.5h11"/>');
-/** Remove the code from the card. */
-const REMOVE_ICON = icon('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>');
+/** Put the card back to allowing everything. */
+const OPEN_ICON = icon('<path d="M8 2v7M5.5 6.5L8 9l2.5-2.5M3 11.5h10M3 13.5h10"/>');
+/** Delete a document. */
+const DELETE_ICON = icon('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>');
 
 /**
  * Show that an upload is under way and how it ended: the button spins and
@@ -347,7 +349,7 @@ function documentActions(
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "btn icon-btn danger";
-    deleteButton.innerHTML = REMOVE_ICON;
+    deleteButton.innerHTML = DELETE_ICON;
     deleteButton.setAttribute("aria-label", "Delete this document");
     deleteButton.title = "Delete this document";
     let armed = false;
@@ -379,23 +381,23 @@ function documentActions(
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "btn icon-btn danger";
-    removeButton.innerHTML = REMOVE_ICON;
-    removeButton.setAttribute("aria-label", "Remove code");
-    removeButton.title = "Remove code";
+    removeButton.innerHTML = OPEN_ICON;
+    removeButton.setAttribute("aria-label", "Allow everything");
+    removeButton.title = "Allow everything on the card";
     let armed = false;
     removeButton.addEventListener("click", () => {
       if (!armed) {
         // Two steps; the second states that the card will allow everything.
         armed = true;
         removeButton.classList.add("armed");
-        removeButton.setAttribute("aria-label", "Click again to remove: the card will allow everything");
-        status.textContent = "Click the bin again: the card will allow everything.";
+        removeButton.setAttribute("aria-label", "Click again to allow everything on the card");
+        status.textContent = "Click again: the card will allow everything, as it did before Dit.";
         return;
       }
       armed = false;
       removeButton.classList.remove("armed");
-      removeButton.setAttribute("aria-label", "Remove code");
-      void withProgress(removeButton, "Removing the code…", () => sendUpload({ kind: "open" }));
+      removeButton.setAttribute("aria-label", "Allow everything");
+      void withProgress(removeButton, "Allowing everything…", () => sendUpload({ kind: "open" }));
     });
     actions.append(removeButton);
   }
