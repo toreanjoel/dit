@@ -49,6 +49,29 @@ export async function call(
   return answer;
 }
 
+/**
+ * Send the pairing exchange, which is the one request a device sends without
+ * an identity (docs/SPEC.md section 7).
+ *
+ * @param pairingCode - the one-time code from the documents page.
+ * @param deviceName - the name to give the device.
+ * @returns the server's answer, including the device id and secret.
+ * @throws when the server refuses the request.
+ */
+export async function pair(
+  pairingCode: string,
+  deviceName: string,
+): Promise<Record<string, unknown>> {
+  const response = await fetch(`${SERVER_URL}/v1/pair`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pairingCode, deviceName }),
+  });
+  const answer = (await response.json()) as Record<string, unknown>;
+  if (!response.ok) throw new Error(`pairing refused: ${JSON.stringify(answer)}`);
+  return answer;
+}
+
 /** Read the saved device identity, or fail with a hint. */
 function readIdentity(): Identity {
   if (!existsSync(IDENTITY_FILE)) {

@@ -1,6 +1,6 @@
 import { createPairingCode } from "../../apps/server/src/pairing.js";
 import { openDatabase } from "../../apps/server/src/db.js";
-import { call, saveIdentity, SERVER_URL } from "./client.js";
+import { call, pair, saveIdentity, SERVER_URL } from "./client.js";
 
 /**
  * The simulator: it stands in for the phone and the watch, so one command
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
     }
     case "pair": {
       if (!argument) throw new Error("usage: pnpm sim pair <code>");
-      const answer = await call("POST", "/v1/pair", { pairingCode: argument, deviceName: "simulator" });
+      const answer = await pair(argument, "simulator");
       if (answer.paired !== true) throw new Error("that code was not accepted");
       saveIdentity(answer);
       console.log(`Paired as ${String(answer.deviceId).slice(0, 8)}…`);

@@ -15,7 +15,8 @@ One-time setup for running Dit on your own machine.
 | `pnpm validate` | List the mock card. No credentials needed. |
 | `pnpm validate --live` | List your real cards, numbers masked. Needs `.env` with live credentials and `DIT_INVESTEC_MODE=live`. |
 | `pnpm set-password` | Write the documents page password hash into `.env`. Run once. |
-| `pnpm server` | Start the home server on `127.0.0.1:8787`. |
+| `pnpm start` | Start the home server on `127.0.0.1:8787`. |
+| `pnpm seed-default` | Save the default document (under R800 at groceries). Run once, before the first upload. |
 
 The full build plan is in `docs/SPEC.md`. What has been tested against the real
 system is in `KNOWLEDGE.md`.

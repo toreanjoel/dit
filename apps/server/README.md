@@ -11,7 +11,7 @@ This task (7) provides storage, the admin password and the library routes.
 1. Copy `.env.example` to `.env` and fill in the Investec values (see
    `docs/SETUP.md`).
 2. `pnpm set-password` — types a password twice and writes its hash to `.env`.
-3. `pnpm server` — listens on `DIT_BIND_HOST` (default `127.0.0.1`) and
+3. `pnpm start` — listens on `DIT_BIND_HOST` (default `127.0.0.1`) and
    `DIT_PORT` (default `8787`).
 
 In `live` mode the server refuses to start when it is bound to all interfaces,
