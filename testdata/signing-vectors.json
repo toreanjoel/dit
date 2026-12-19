@@ -1,0 +1,29 @@
+[
+  {
+    "method": "POST",
+    "path": "/v1/upload",
+    "timestamp": "1797681724000",
+    "nonce": "dmVjdG9yLW5vbmNlLTE",
+    "body": "{\"requestId\":\"r1\",\"revision\":1,\"target\":{\"kind\":\"default\"}}",
+    "secret": "c2lnbmluZy12ZWN0b3Itc2VjcmV0LW5vdC1yZWFs",
+    "expected": "R3knqJldxZjCtJUVxXCM2cm9w2_2gLan1fh2vCNBJn8"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/status",
+    "timestamp": "1797681724000",
+    "nonce": "dmVjdG9yLW5vbmNlLTI",
+    "body": "",
+    "secret": "c2lnbmluZy12ZWN0b3Itc2VjcmV0LW5vdC1yZWFs",
+    "expected": "Mq7trC5Shzr7S0eV6YY3Qvr0P8jLZ5YihqjkohP8_Ik"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/resolve",
+    "timestamp": "1797681784000",
+    "nonce": "dmVjdG9yLW5vbmNlLTM",
+    "body": "{\"code\":\"...--\"}",
+    "secret": "c2lnbmluZy12ZWN0b3Itc2VjcmV0LW5vdC1yZWFs",
+    "expected": "_lDyN0p27kEO7AENyqU2Rft2XRS9G2x6bCG5yzd3RXw"
+  }
+]

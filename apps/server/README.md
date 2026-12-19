@@ -36,6 +36,11 @@ touches the network.
 | `POST /v1/resolve` | Looks a Morse code up. Uploads nothing |
 | `POST /v1/upload` | Compiles and uploads; answers `uploaded`, `no_default`, `unknown_document`, `stale` or `failed` |
 | `GET /v1/status` | Reads the card's code and reports what it is running, cached for 10 seconds |
+| `POST /v1/pair` | Exchanges a one-time code for a device id and secret. The only unsigned route |
+| `POST /v1/confirm` | Spends a one-time 60-second token to complete an "open" upload |
+| `GET /v1/nonce` | A fresh nonce for a client to sign with |
 
-The device routes are unsigned until task 9, so they stay on the private
-network only. Uploads run one at a time; nothing is retried or queued.
+Every `/v1` route except `POST /v1/pair` needs four headers: `X-Dit-Device`,
+`X-Dit-Timestamp`, `X-Dit-Nonce` and `X-Dit-Signature`. A repeated `requestId`
+returns the stored answer and uploads nothing. `target: {"kind":"open"}` answers
+`needs_confirm` with a one-time token that `POST /v1/confirm` spends. Uploads run one at a time; nothing is retried or queued.
