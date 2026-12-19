@@ -341,6 +341,40 @@ function documentActions(
   });
   actions.append(editButton, uploadButton);
 
+  if (row.kind !== "default") {
+    // Deleting a custom document takes the same two steps: the first click
+    // only arms the button and says what will happen.
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "btn icon-btn danger";
+    deleteButton.innerHTML = REMOVE_ICON;
+    deleteButton.setAttribute("aria-label", "Delete this document");
+    deleteButton.title = "Delete this document";
+    let armed = false;
+    deleteButton.addEventListener("click", () => {
+      if (!armed) {
+        armed = true;
+        deleteButton.classList.add("armed");
+        deleteButton.setAttribute("aria-label", "Click again to delete this document");
+        status.textContent = `Click the bin again to delete ${row.name}. It stays on the card until you upload again.`;
+        return;
+      }
+      armed = false;
+      deleteButton.classList.remove("armed");
+      deleteButton.setAttribute("aria-label", "Delete this document");
+      if (savedLibrary === null) return;
+      const rest: LibraryType = {
+        ...savedLibrary,
+        customs: savedLibrary.customs.filter((doc) => doc.id !== row.id),
+      };
+      void (async () => {
+        const problem = await saveLibrary(rest);
+        if (problem !== undefined) status.textContent = problem;
+      })();
+    });
+    actions.append(editButton, uploadButton, deleteButton);
+  }
+
   if (row.kind === "default") {
     const removeButton = document.createElement("button");
     removeButton.type = "button";
