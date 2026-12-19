@@ -13,6 +13,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "validate": "tsx scripts/validate/index.ts",
+    "validate:v1": "tsx scripts/validate/v1-authorization.ts",
+    "validate:v2": "tsx scripts/validate/v2-clock.ts",
     "typecheck": "tsc -p tsconfig.base.json --noEmit",
     "build": "echo \"build: not wired yet\" && exit 0",
     "dev": "echo \"dev: not wired yet\" && exit 0"
