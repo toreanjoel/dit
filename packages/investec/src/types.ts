@@ -27,6 +27,10 @@ export interface Purchase {
   amountCents: number;
   /** The shop's category code, as Investec calls it. */
   merchantCategoryCode: string;
+  /** The shop's name, when known; the client falls back to "Test Merchant". */
+  merchantName?: string;
+  /** The shop's city, when known; the client falls back to "Cape Town". */
+  merchantCity?: string;
   /** ISO date-time of the purchase. Defaults to now. */
   at?: string;
 }

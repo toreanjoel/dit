@@ -121,14 +121,28 @@ describe("live client (against a fake library)", () => {
     expect(executions).toEqual([{ authorizationApproved: true }]);
     expect(fake.calls.simulated).toEqual([
       {
-        code: "code",
+        simulationcode: "code",
         centsAmount: "12345",
         currencyCode: "zar",
         merchantCode: 5411,
+        merchantName: "Test Merchant",
         merchantCity: "Cape Town",
         countryCode: "ZA",
       },
     ]);
+  });
+
+  it("simulate carries the purchase's merchant name and city when it has them", async () => {
+    const fake = fakeLibraryClient();
+    const api = createLiveApi(fake.client);
+    await api.simulate("code", {
+      amountCents: 5050,
+      merchantCategoryCode: "5462",
+      merchantName: "The Coders Bakery",
+      merchantCity: "Durban",
+    });
+    expect(fake.calls.simulated[0]!.merchantName).toBe("The Coders Bakery");
+    expect(fake.calls.simulated[0]!.merchantCity).toBe("Durban");
   });
 
   it("refuses writes when the account has no programmable card", async () => {

@@ -41,21 +41,38 @@ export interface RawCardCode {
   code: string;
 }
 
-/** The purchase fields the library's simulate endpoint takes. */
+/**
+ * The purchase fields the library's simulate endpoint takes, exactly as
+ * Investec's Cards API guide writes them (recorded in KNOWLEDGE.md). The
+ * library forwards this object as the request body untouched, so the extra
+ * fields it does not model still reach the API.
+ */
 export interface RawSimulateInput {
-  /** The program to run the purchase against. */
-  code: string;
+  /** The whole card program as one string. Not an id. */
+  simulationcode: string;
   /** The purchase amount in cents, as a string. */
   centsAmount: string;
   /** The currency; Dit only supports ZAR. */
   currencyCode: string;
   /** The merchant category code, as a number. */
   merchantCode: number;
+  /** The merchant's name. */
+  merchantName: string;
   /** The merchant's city. */
   merchantCity: string;
   /** The country; Dit only supports ZA. */
   countryCode: string;
+  /** Room for any field the library models that this interface does not. */
+  [key: string]: unknown;
 }
+
+/**
+ * The shape of the library's own simulate model: its field is "code", while
+ * Investec's guide calls it "simulationcode". The library forwards the input
+ * object untouched, so Dit sends the guide's body and this type only exists
+ * so the real library Card still fits the interface below.
+ */
+export type RawSimulateLibraryInput = { code: string };
 
 /**
  * The part of the library's Card that Dit uses for writes. The real library
@@ -88,7 +105,7 @@ export interface InvestecCardLike extends RawCard {
    * @param input The purchase and the program.
    * @returns The executions the simulator reports.
    */
-  simulateFunctionExecution(input: RawSimulateInput): Promise<readonly unknown[]>;
+  simulateFunctionExecution(input: RawSimulateInput | RawSimulateLibraryInput): Promise<readonly unknown[]>;
 }
 
 /** The part of the library's Client that Dit uses. */
@@ -218,12 +235,14 @@ export function createLiveApi(client: InvestecClientLike): CardApi {
     async simulate(code: string, purchase: Purchase): Promise<readonly Record<string, unknown>[]> {
       const card = await programmableCard(client);
       const executions = await card.simulateFunctionExecution({
-        code,
+        // Investec's guide calls the program field "simulationcode", not an id.
+        simulationcode: code,
         centsAmount: String(purchase.amountCents),
         currencyCode: "zar",
         merchantCode: Number(purchase.merchantCategoryCode),
+        merchantName: purchase.merchantName ?? "Test Merchant",
         // The simulator needs a city and a country; Dit only trades in ZAR.
-        merchantCity: "Cape Town",
+        merchantCity: purchase.merchantCity ?? "Cape Town",
         countryCode: "ZA",
       });
       return executions as readonly Record<string, unknown>[];
