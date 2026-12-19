@@ -1,5 +1,7 @@
 import tokens from "../../../design/tokens.json";
+import type { Library as LibraryType } from "@dit/schema";
 import { toPage, type LibraryResponse } from "./documents.js";
+import { mountEditor } from "./editor-ui.js";
 import "./styles.css";
 
 /**
@@ -21,6 +23,9 @@ function applyTokens(): void {
   root.setProperty("--font-mono", `"${tokens.type.code.family}", monospace`);
 }
 
+/** The library as it is on the server, for the editor to build on. */
+let savedLibrary: LibraryType | null = null;
+
 /** Draw the document list into the page. */
 function draw(response: unknown): void {
   const status = document.querySelector<HTMLElement>("#status")!;
@@ -32,7 +37,9 @@ function draw(response: unknown): void {
     status.textContent = error instanceof Error ? error.message : "The saved library is invalid.";
     return;
   }
+  savedLibrary = page.library;
   status.textContent = page.status.text;
+  document.querySelector<HTMLElement>("#editor")!.hidden = false;
   list.replaceChildren(
     ...page.rows.map((row) => {
       const item = document.createElement("li");
@@ -119,6 +126,26 @@ function signIn(password: string): Promise<void> {
 }
 
 applyTokens();
+mountEditor(document.querySelector<HTMLElement>("#editor")!, {
+  library: () => savedLibrary,
+  save: async (library) => {
+    const response = await fetch("/admin/library", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(library),
+    });
+    if (response.ok) {
+      await load();
+      return undefined;
+    }
+    if (response.status === 401) {
+      showLogin("The session expired. Sign in again.");
+      return undefined;
+    }
+    const body = (await response.json().catch(() => ({}))) as { detail?: string; error?: string };
+    return body.detail ?? body.error ?? `The server answered ${response.status}.`;
+  },
+});
 document.querySelector<HTMLFormElement>("#login")!.addEventListener("submit", (event) => {
   event.preventDefault();
   const password = document.querySelector<HTMLInputElement>("#password")!.value;

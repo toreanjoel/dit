@@ -35,16 +35,20 @@ export interface Status {
  * rows, refusing anything that is not a valid library (SPEC section 5).
  *
  * @param response - the parsed JSON body of `GET /admin/library`.
- * @returns the status line and the rows; `hasLibrary` is false when nothing
- *   is saved yet, and the rows are empty.
+ * @returns the status line, the rows and the parsed library (for the editor
+ *   to build on); `hasLibrary` is false when nothing is saved yet, the rows
+ *   are empty and the library is `null`.
  * @throws when a library is present but is not a valid library, naming the
  *   first problem.
  */
-export function toPage(response: LibraryResponse): { status: Status; rows: DocumentRow[] } {
+export function toPage(
+  response: LibraryResponse,
+): { status: Status; rows: DocumentRow[]; library: Library | null } {
   if (response.library === null || response.library === undefined) {
     return {
       status: { text: "Nothing saved yet.", hasLibrary: false },
       rows: [],
+      library: null,
     };
   }
   const parsed = Library.safeParse(response.library);
@@ -60,6 +64,7 @@ export function toPage(response: LibraryResponse): { status: Status; rows: Docum
       hasLibrary: true,
     },
     rows: rowsFromLibrary(library),
+    library,
   };
 }
 
