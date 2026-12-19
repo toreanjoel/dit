@@ -7,25 +7,40 @@
   </head>
   <body>
     <main id="app">
-      <h1>Documents</h1>
-      <form id="login" class="login" hidden>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required />
-        <button type="submit">Sign in</button>
-        <p id="login-error" class="login-error" role="alert" hidden></p>
-      </form>
-      <p id="status" class="status">Loading…</p>
-      <ul id="documents" class="documents"></ul>
-      <section id="editor" class="editor" hidden>
-        <h2>New document</h2>
+      <section id="login-page" class="page" hidden>
+        <div class="page-inner">
+          <h1>Dit</h1>
+          <form id="login" class="login">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <button class="btn" type="submit">Sign in</button>
+            <p id="login-error" class="login-error" role="alert" hidden></p>
+          </form>
+        </div>
       </section>
-      <section id="preview-panel" class="preview-panel" hidden>
-        <h2>Preview</h2>
-        <p id="preview-status" class="status"></p>
-        <ul id="sample-results" class="sample-results"></ul>
-        <pre id="code-view" class="code-view" hidden></pre>
-        <p class="hint-line">Press Ctrl+/ (or Cmd+/) to show the card program.</p>
-      </section>
+
+      <div id="deck" class="deck" hidden>
+        <section class="page page-editor" id="editor-page">
+          <div class="page-inner">
+            <h2 class="page-title">New document</h2>
+            <div id="editor"></div>
+            <section id="preview-panel" class="preview-panel" hidden>
+              <p id="preview-status" class="status-inline"></p>
+              <ul id="sample-results" class="sample-results"></ul>
+              <pre id="code-view" class="code-view" hidden></pre>
+              <p class="hint-line">Press Ctrl+/ (or Cmd+/) to show the card program.</p>
+            </section>
+          </div>
+        </section>
+      </div>
+
+      <nav id="deck-nav" class="deck-nav" hidden>
+        <button class="btn nav-btn" id="prev-page" aria-label="Previous page">←</button>
+        <span id="page-label" class="page-label"></span>
+        <button class="btn nav-btn" id="next-page" aria-label="Next page">→</button>
+      </nav>
+
+      <p id="status" class="status" role="status"></p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
