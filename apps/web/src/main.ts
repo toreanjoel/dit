@@ -255,35 +255,55 @@ function documentActions(
   uploadButton.innerHTML = UPLOAD_ICON;
   uploadButton.setAttribute("aria-label", "Upload");
   uploadButton.title = "Upload";
-  const confirmPanel = document.createElement("div");
-  confirmPanel.className = "confirm-panel";
-  confirmPanel.hidden = true;
+  // The confirmation is a small window over a dark veil, like settings: the
+  // name, the coloured sentence, then Cancel and Upload.
+  const confirmPanel = document.createElement("dialog");
+  confirmPanel.className = "confirm-dialog";
+  confirmPanel.setAttribute("aria-label", "Confirm upload");
+  const confirmKind = document.createElement("p");
+  confirmKind.className = "kind";
+  confirmKind.textContent = "Upload to the card";
+  const confirmName = document.createElement("h2");
+  confirmName.className = "confirm-name";
+  confirmName.textContent = row.name;
   const confirmText = document.createElement("p");
-  confirmPanel.append(confirmText);
+  confirmText.className = "confirm-sentence";
+  for (const part of row.parts) {
+    const span = document.createElement("span");
+    span.className = part.kind === "text" ? "" : part.kind === "hint" ? "hint-word" : `token token-${part.kind}`;
+    span.textContent = part.text;
+    confirmText.append(span);
+  }
+  const confirmRow = document.createElement("div");
+  confirmRow.className = "confirm-row";
   const confirmYes = document.createElement("button");
   confirmYes.type = "button";
-  confirmYes.className = "btn";
-  confirmYes.textContent = "Upload now";
+  confirmYes.className = "btn add-btn";
+  confirmYes.textContent = "Upload";
   const confirmNo = document.createElement("button");
   confirmNo.type = "button";
   confirmNo.className = "btn";
   confirmNo.textContent = "Cancel";
-  confirmPanel.append(confirmYes, confirmNo);
+  confirmRow.append(confirmNo, confirmYes);
+  confirmPanel.append(confirmKind, confirmName, confirmText, confirmRow);
+  confirmPanel.addEventListener("click", (event) => {
+    // A click on the veil, outside the window, cancels.
+    if (event.target === confirmPanel) confirmPanel.close();
+  });
 
   uploadButton.addEventListener("click", () => {
     // Show the name, the sentence and the duration before asking (SPEC).
-    confirmText.textContent = `Upload “${row.name}” to the card? ${row.parts.map((p) => p.text).join("")}`;
-    confirmPanel.hidden = false;
+    confirmPanel.showModal();
     confirmYes.focus();
   });
   confirmYes.addEventListener("click", () => {
-    confirmPanel.hidden = true;
+    confirmPanel.close();
     const target: Record<string, unknown> =
       row.kind === "default" ? { kind: "default" } : { kind: "custom", id: row.id };
     void sendUpload(target);
   });
   confirmNo.addEventListener("click", () => {
-    confirmPanel.hidden = true;
+    confirmPanel.close();
   });
   actions.append(editButton, uploadButton);
 
