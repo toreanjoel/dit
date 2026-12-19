@@ -17,6 +17,9 @@ These are true as tested. Code must agree with them.
 | After an approval the `afterTransaction` hook runs. After a decline the `afterDecline` hook runs. | 2026-12-19 | Simulator |
 | Nothing in `authorization` says whether a purchase was online or in person. | 2026-12-19 | Simulator |
 | All 16 MCC codes in the section 5 shop lists are in Investec's supported merchant list (283 codes, supplied by the author). | 2026-12-19 | Author-supplied list |
+| The simulate endpoint requires `MerchantName` and `Simulationcode` fields that investec-api 2.0.0 does not model; without them it answers 400. Values still unknown. | 2026-12-19 | Live API, check V5 |
+| Card read-back is byte-identical to what was saved (check V4, real card). | 2026-12-19 | Live API, check V4 |
+| The library's simulate error text includes the full card key; scripts must scrub it before printing. | 2026-12-19 | Live API, check V5 |
 
 ## Check V1: what does card code receive?
 
