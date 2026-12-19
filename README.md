@@ -49,6 +49,7 @@ with no new upload.
 | `docs/SPEC.md` | The full project spec |
 | `KNOWLEDGE.md` | What was tested, what was learned |
 | `design/` | The Dit identity: logo, colours, fonts, screens |
+| `packages/investec/` | The Investec client: list cards, behind one `CardApi` interface, live and mock |
 
 More folders are added as the build progresses: the server, the documents page,
 the phone app and the watch app.

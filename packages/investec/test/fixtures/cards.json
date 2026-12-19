@@ -1,0 +1,16 @@
+{
+  "data": {
+    "cards": [
+      {
+        "CardKey": "test-card-key-not-real-0001",
+        "CardNumber": "4000000000000000",
+        "IsProgrammable": true,
+        "Status": "Active",
+        "CardTypeCode": "DEBIT",
+        "AccountNumber": "00000000000",
+        "AccountId": "test-account-id-not-real",
+        "EmbossedName": "TEST PERSON"
+      }
+    ]
+  }
+}
