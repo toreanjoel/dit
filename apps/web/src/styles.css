@@ -470,6 +470,20 @@ button:focus-visible,
 
 .name-row input.morse {
   border-bottom: 1px dashed var(--hairline);
+  padding: 0.3rem 0.5rem 0.45rem;
+  margin-top: 1.75rem;
+}
+
+.sentence-line {
+  margin-top: 1.25rem;
+}
+
+.hints {
+  margin-top: 0.75rem;
+}
+
+#typed-word {
+  width: 4rem;
 }
 
 /* The number field takes the token's place in the line: same chip, same
@@ -484,7 +498,7 @@ button:focus-visible,
   text-align: center;
   border: 1px solid currentColor;
   border-radius: 6px;
-  padding: 0 0.3rem;
+  padding: 0.15rem 0.5rem;
   margin: 0 0.1rem;
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
@@ -498,6 +512,7 @@ button:focus-visible,
 }
 
 .editor-sheet .sentence-line .token {
+  padding: 0.15rem 0.5rem;
   line-height: 1.2;
   vertical-align: baseline;
 }
