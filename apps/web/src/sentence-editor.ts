@@ -119,7 +119,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   nameInput.setAttribute("aria-label", "Document name");
   const codeInput = document.createElement("input");
   codeInput.id = "doc-code";
-  codeInput.placeholder = "Morse ( . and - )";
+  codeInput.placeholder = ". - . .";
   codeInput.maxLength = 5;
   codeInput.className = "doc-code morse";
   codeInput.setAttribute("aria-label", "Morse code");
@@ -133,7 +133,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   hints.className = "hints";
   const typed = document.createElement("input");
   typed.id = "typed-word";
-  typed.placeholder = "type and, or, or for";
+  typed.placeholder = "or type a word…";
   typed.setAttribute("aria-label", "Type a word to add a part of the sentence");
   typed.autocomplete = "off";
   hints.append(typed);
@@ -156,7 +156,29 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   saveButton.id = "save-document";
   saveButton.textContent = "Save document";
 
-  nameRow.append(line, hints, codeInput);
+  /** A small caps label above a part of the editor, so each part says what it is. */
+  const label = (words: string, forId?: string): HTMLElement => {
+    const element = document.createElement(forId === undefined ? "p" : "label");
+    element.className = "field-label";
+    element.textContent = words;
+    if (forId !== undefined) element.setAttribute("for", forId);
+    return element;
+  };
+  const codeHelp = document.createElement("p");
+  codeHelp.className = "field-help";
+  codeHelp.textContent = "Tap this on the watch to pick the document. Dots and dashes, up to 5.";
+  nameRow.textContent = "";
+  nameRow.append(
+    label("Name", "doc-name"),
+    nameInput,
+    label("Rule — click a coloured word to change it"),
+    line,
+    label("Add to the rule"),
+    hints,
+    label("Morse code", "doc-code"),
+    codeInput,
+    codeHelp,
+  );
   container.className = "doc-page editor-sheet";
   container.append(nameRow, preview, error, saveButton);
 
