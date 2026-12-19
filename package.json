@@ -20,7 +20,9 @@
     "validate:v6": "tsx scripts/validate/v6-rate-limit.ts",
     "typecheck": "tsc -p tsconfig.base.json --noEmit",
     "build": "echo \"build: not wired yet\" && exit 0",
-    "dev": "echo \"dev: not wired yet\" && exit 0"
+    "dev": "echo \"dev: not wired yet\" && exit 0",
+    "set-password": "tsx scripts/set-password.ts",
+    "server": "tsx apps/server/src/main.ts"
   },
   "devDependencies": {
     "@dit/compiler": "workspace:*",
@@ -33,5 +35,10 @@
     "typescript": "^5.5.0",
     "typescript-eslint": "^8.0.0",
     "vitest": "^2.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3"
+    ]
   }
 }
