@@ -7,6 +7,8 @@ import { readConfig } from "../src/config.js";
 import { createServer } from "../src/index.js";
 import { readLibrary, saveLibrary } from "../src/library.js";
 import { documentsAllow, upload } from "../src/upload.js";
+import { createPairingCode, pairDevice } from "../src/pairing.js";
+import { newNonce, signRequest } from "../src/signing.js";
 
 /** A library with a default and one untimed custom document. */
 const LIBRARY = {
@@ -163,12 +165,30 @@ describe("device routes", () => {
     config = { ...readConfig({ DIT_DATA_DIR: join(dir, "routes") } as NodeJS.ProcessEnv) };
   });
 
+  /** Sign a request the way a paired device does (docs/SPEC.md section 7). */
+  function signed(db: Parameters<typeof pairDevice>[0], method: string, path: string, body: string) {
+    const { code } = createPairingCode(db, Date.now());
+    const device = pairDevice(db, code, "test", Date.now())!;
+    const timestamp = String(Date.now());
+    const nonce = newNonce();
+    return {
+      "x-dit-device": device.id,
+      "x-dit-timestamp": timestamp,
+      "x-dit-nonce": nonce,
+      "x-dit-signature": signRequest(device.secret, method, path, timestamp, nonce, body),
+    };
+  }
+
   it("lists documents, resolves a code and reports status", async () => {
     const api = await createCardApi("mock");
     const server = await createServer(config, { api });
     saveLibrary(server.db, LIBRARY);
 
-    const documents = await server.app.inject({ method: "GET", url: "/v1/documents" });
+    const documents = await server.app.inject({
+      method: "GET",
+      url: "/v1/documents",
+      headers: signed(server.db, "GET", "/v1/documents", ""),
+    });
     expect(documents.statusCode).toBe(200);
     expect((documents.json() as { documents: { id: string }[] }).documents[0].id).toBe("takeaways");
 
@@ -176,6 +196,7 @@ describe("device routes", () => {
       method: "POST",
       url: "/v1/resolve",
       payload: { code: "...--" },
+      headers: signed(server.db, "POST", "/v1/resolve", JSON.stringify({ code: "...--" })),
     });
     expect((resolved.json() as { match: { name: string } }).match.name).toBe("Takeaways");
 
@@ -183,6 +204,7 @@ describe("device routes", () => {
       method: "POST",
       url: "/v1/resolve",
       payload: { code: "-.-.-" },
+      headers: signed(server.db, "POST", "/v1/resolve", JSON.stringify({ code: "-.-.-" })),
     });
     expect((noMatch.json() as { match: unknown }).match).toBeNull();
 
@@ -190,10 +212,20 @@ describe("device routes", () => {
       method: "POST",
       url: "/v1/upload",
       payload: { revision: 1, target: { kind: "default" } },
+      headers: signed(
+        server.db,
+        "POST",
+        "/v1/upload",
+        JSON.stringify({ revision: 1, target: { kind: "default" } }),
+      ),
     });
     expect((uploaded.json() as { result: string }).result).toBe("uploaded");
 
-    const status = await server.app.inject({ method: "GET", url: "/v1/status" });
+    const status = await server.app.inject({
+      method: "GET",
+      url: "/v1/status",
+      headers: signed(server.db, "GET", "/v1/status", ""),
+    });
     expect((status.json() as { program: string }).program).toBe("default");
     await server.stop();
   });
@@ -206,6 +238,12 @@ describe("device routes", () => {
       method: "POST",
       url: "/v1/upload",
       payload: { revision: 99, target: { kind: "default" } },
+      headers: signed(
+        server.db,
+        "POST",
+        "/v1/upload",
+        JSON.stringify({ revision: 99, target: { kind: "default" } }),
+      ),
     });
     expect((answer.json() as { result: string }).result).toBe("stale");
     await server.stop();

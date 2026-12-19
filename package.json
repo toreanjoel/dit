@@ -22,7 +22,8 @@
     "build": "echo \"build: not wired yet\" && exit 0",
     "dev": "echo \"dev: not wired yet\" && exit 0",
     "set-password": "tsx scripts/set-password.ts",
-    "server": "tsx apps/server/src/main.ts"
+    "server": "tsx apps/server/src/main.ts",
+    "make-vectors": "tsx scripts/make-vectors.ts"
   },
   "devDependencies": {
     "@dit/compiler": "workspace:*",
