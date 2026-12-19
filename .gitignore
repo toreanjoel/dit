@@ -25,3 +25,5 @@ build/
 .gradle/
 .nullrouter/
 .DS_Store
+RULES.md
+STATUS.md
