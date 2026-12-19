@@ -5,8 +5,10 @@ import { mountSentenceEditor } from "./sentence-editor.js";
 import "./styles.css";
 
 /**
- * Wire the page to `GET /admin/library`: fetch the saved library, draw the
- * read-only list of sentences and the status line (SPEC section 5, task 12).
+ * The documents page (SPEC section 8): a full-screen deck of pages. Each
+ * saved document is one page, centred both ways, and the last page is the
+ * sentence editor. Scroll or use the arrows to move between pages, left and
+ * right; every button on the page shares one look.
  */
 
 /** Apply the design tokens (design/tokens.json) as CSS custom properties. */
@@ -30,10 +32,44 @@ function applyTokens(): void {
 /** The library as it is on the server, for the editor to build on. */
 let savedLibrary: LibraryType | null = null;
 
-/** Draw the document list into the page. */
+/** The deck and its pages. */
+const deck = document.querySelector<HTMLElement>("#deck")!;
+
+/**
+ * One saved document as a full-screen page: its kind, name, sentence and
+ * Morse code, centred both ways (SPEC section 8).
+ *
+ * @param row - the document as the page shows it.
+ * @returns the page element.
+ */
+function documentPage(row: { name: string; kind: string; code: string | undefined; sentence: string }): HTMLElement {
+  const page = document.createElement("section");
+  page.className = "page page-doc";
+  const inner = document.createElement("div");
+  inner.className = "page-inner doc-page";
+  const kind = document.createElement("p");
+  kind.className = "kind";
+  kind.textContent = row.kind === "default" ? "Default" : "Custom";
+  const name = document.createElement("h1");
+  name.className = "doc-name";
+  name.textContent = row.name;
+  const sentence = document.createElement("p");
+  sentence.className = "doc-sentence";
+  sentence.textContent = row.sentence;
+  inner.append(kind, name, sentence);
+  if (row.code !== undefined) {
+    const code = document.createElement("p");
+    code.className = "doc-code";
+    code.textContent = row.code;
+    inner.append(code);
+  }
+  page.append(inner);
+  return page;
+}
+
+/** Draw the saved documents as pages, before the editor page. */
 function draw(response: unknown): void {
   const status = document.querySelector<HTMLElement>("#status")!;
-  const list = document.querySelector<HTMLElement>("#documents")!;
   let page;
   try {
     page = toPage(response as LibraryResponse);
@@ -43,44 +79,58 @@ function draw(response: unknown): void {
   }
   savedLibrary = page.library;
   status.textContent = page.status.text;
-  document.querySelector<HTMLElement>("#editor")!.hidden = false;
-  list.replaceChildren(
-    ...page.rows.map((row) => {
-      const item = document.createElement("li");
-      item.className = "document";
-      const heading = document.createElement("h2");
-      heading.textContent = row.name;
-      const kind = document.createElement("span");
-      kind.className = "kind";
-      kind.textContent = row.kind;
-      const code = document.createElement("span");
-      code.className = "code";
-      code.textContent = row.code ?? "";
-      if (row.code === undefined) code.hidden = true;
-      const sentence = document.createElement("p");
-      sentence.className = "sentence";
-      sentence.textContent = row.sentence;
-      item.append(heading, kind, code, sentence);
-      return item;
-    }),
-  );
+  for (const old of deck.querySelectorAll(".page-doc")) old.remove();
+  const editorPage = document.querySelector<HTMLElement>("#editor-page")!;
+  for (const row of page.rows) {
+    deck.insertBefore(documentPage(row), editorPage);
+  }
+  updatePageLabel();
 }
 
-/** Show the sign-in form and clear the status line. */
+/** The pages of the deck, in order. */
+function pages(): HTMLElement[] {
+  return Array.from(deck.querySelectorAll<HTMLElement>(".page"));
+}
+
+/** The index of the page in view. */
+function currentIndex(): number {
+  return Math.round(deck.scrollLeft / deck.clientWidth);
+}
+
+/** Move to a page of the deck. */
+function goToPage(index: number): void {
+  const all = pages();
+  const clamped = Math.max(0, Math.min(index, all.length - 1));
+  deck.scrollTo({ left: clamped * deck.clientWidth, behavior: "smooth" });
+}
+
+/** Keep the page label and the arrow buttons in step with the scroll. */
+function updatePageLabel(): void {
+  const all = pages();
+  const index = currentIndex();
+  const label = document.querySelector<HTMLElement>("#page-label")!;
+  label.textContent = all.length > 0 ? `${index + 1} / ${all.length}` : "";
+  document.querySelector<HTMLButtonElement>("#prev-page")!.disabled = index <= 0;
+  document.querySelector<HTMLButtonElement>("#next-page")!.disabled = index >= all.length - 1;
+}
+
+/** Show the sign-in page and clear the status line. */
 function showLogin(message: string | null): void {
-  const form = document.querySelector<HTMLFormElement>("#login")!;
-  form.hidden = false;
-  document.querySelector<HTMLElement>("#status")!.textContent =
-    message ?? "Not signed in.";
-  form.querySelector<HTMLInputElement>("#password")!.focus();
+  document.querySelector<HTMLElement>("#login-page")!.hidden = false;
+  deck.hidden = true;
+  document.querySelector<HTMLElement>("#deck-nav")!.hidden = true;
+  document.querySelector<HTMLElement>("#status")!.textContent = message ?? "Not signed in.";
+  document.querySelector<HTMLInputElement>("#password")!.focus();
 }
 
-/** Hide the sign-in form again. */
+/** Hide the sign-in page and show the deck again. */
 function hideLogin(): void {
-  document.querySelector<HTMLFormElement>("#login")!.hidden = true;
+  document.querySelector<HTMLElement>("#login-page")!.hidden = true;
+  deck.hidden = false;
+  document.querySelector<HTMLElement>("#deck-nav")!.hidden = false;
 }
 
-/** Load the library and draw it; show the sign-in form when not signed in. */
+/** Load the library and draw it; show the sign-in page when not signed in. */
 function load(): Promise<void> {
   return fetch("/admin/library")
     .then(async (response) => {
@@ -183,19 +233,7 @@ function preview(library: LibraryType | null, documentId: string | null): void {
   }, 300);
 }
 
-/** Toggle the card program view with Ctrl+/ or Cmd+/ (SPEC section 8). */
-function toggleCodeView(): void {
-  const view = document.querySelector<HTMLElement>("#code-view")!;
-  view.hidden = !view.hidden;
-}
-
 applyTokens();
-document.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key === "/") {
-    event.preventDefault();
-    toggleCodeView();
-  }
-});
 mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
   library: () => savedLibrary,
   changed: preview,
@@ -217,9 +255,28 @@ mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
     return body.detail ?? body.error ?? `The server answered ${response.status}.`;
   },
 });
+
 document.querySelector<HTMLFormElement>("#login")!.addEventListener("submit", (event) => {
   event.preventDefault();
   const password = document.querySelector<HTMLInputElement>("#password")!.value;
   void signIn(password);
 });
+
+// Deck navigation: the two buttons, the arrow keys, and the scroll itself.
+document.querySelector<HTMLButtonElement>("#prev-page")!.addEventListener("click", () => goToPage(currentIndex() - 1));
+document.querySelector<HTMLButtonElement>("#next-page")!.addEventListener("click", () => goToPage(currentIndex() + 1));
+deck.addEventListener("scroll", updatePageLabel, { passive: true });
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "/") {
+    event.preventDefault();
+    const view = document.querySelector<HTMLElement>("#code-view")!;
+    view.hidden = !view.hidden;
+    return;
+  }
+  const target = event.target as HTMLElement | null;
+  if (target !== null && ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(target.tagName)) return;
+  if (event.key === "ArrowRight") goToPage(currentIndex() + 1);
+  if (event.key === "ArrowLeft") goToPage(currentIndex() - 1);
+});
+
 void load();
