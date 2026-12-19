@@ -300,31 +300,6 @@ button:focus-visible,
   border-bottom: 2px dashed currentColor;
 }
 
-/* The keywords of a saved document's sentence, coloured like the editor's
-   tokens so a saved document and a draft look alike. */
-.part {
-  font: inherit;
-}
-
-.part-money {
-  font-family: var(--font-mono);
-  color: var(--money);
-}
-
-.part-comparison {
-  color: var(--muted);
-  text-decoration: underline dotted;
-}
-
-.part-shop {
-  color: var(--category);
-}
-
-.part-minutes {
-  font-family: var(--font-mono);
-  color: var(--time);
-}
-
 .token-input {
   font-family: var(--font-mono);
   font-size: 1.2rem;
@@ -620,4 +595,23 @@ button:focus-visible,
 .btn[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
+}
+
+/* The "and", "or" and "for" words inside a saved document's sentence: the
+   faint hint words the editor uses, read as part of the sentence. */
+.hint-word {
+  font-family: var(--font-prose);
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* The clickable keywords of a saved document's sentence flow like text. */
+.doc-sentence .token {
+  display: inline-block;
+  line-height: inherit;
+  padding: 0 0.15rem;
+}
+
+.hint-plus {
+  font-weight: 700;
 }

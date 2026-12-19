@@ -10,7 +10,7 @@ import { SHOP_TYPES, type Document } from "@dit/schema";
 /** One piece of a sentence. */
 export interface SentencePart {
   /** The kind of piece, which decides its colour. */
-  kind: "text" | "money" | "comparison" | "shop" | "minutes";
+  kind: "text" | "hint" | "money" | "comparison" | "shop" | "minutes";
   /** The words, exactly as the schema renderer writes them. */
   text: string;
 }
@@ -35,10 +35,10 @@ export function sentenceParts(document: Document): SentencePart[] {
   const parts: SentencePart[] = [{ kind: "text", text: "Allow purchases " }];
   const many = document.clauses.length > 1;
   document.clauses.forEach((clause, index) => {
-    if (index > 0) parts.push({ kind: "text", text: ", or " });
+    if (index > 0) parts.push({ kind: "hint", text: ", or " });
     let first = true;
     for (const condition of clause.conditions) {
-      if (!first) parts.push({ kind: "text", text: " and " });
+      if (!first) parts.push({ kind: "hint", text: " and " });
       first = false;
       if (condition.type === "amount") {
         parts.push({
@@ -56,7 +56,8 @@ export function sentenceParts(document: Document): SentencePart[] {
     if (!hasShop && many) parts.push({ kind: "text", text: " anywhere" });
   });
   if ("minutes" in document && document.minutes !== undefined) {
-    parts.push({ kind: "text", text: " for the next " });
+    parts.push({ kind: "hint", text: " for " });
+    parts.push({ kind: "text", text: "the next " });
     parts.push({ kind: "minutes", text: String(document.minutes) });
     parts.push({ kind: "text", text: " minutes" });
   }

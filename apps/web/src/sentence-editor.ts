@@ -200,6 +200,27 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
     input.focus();
   }
 
+  /** Show the words that can be added as a list to pick from, under the
+   *  hints, so adding a part never depends on knowing the hint words. */
+  function pickWord(words: readonly ("and" | "or" | "for")[]): void {
+    const list = document.createElement("div");
+    list.className = "shop-list";
+    for (const word of words) {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "hint";
+      option.textContent = word;
+      option.setAttribute("aria-label", `Add: ${word}`);
+      option.addEventListener("click", () => {
+        list.remove();
+        addWord(word);
+      });
+      list.append(option);
+    }
+    hints.after(list);
+    list.querySelector<HTMLButtonElement>("button")?.focus();
+  }
+
   /** Pick a shop type from the short list under the word (SPEC section 8). */
   function pickShop(clause: ClauseDraft): void {
     const list = document.createElement("div");
@@ -322,6 +343,18 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
       hint.setAttribute("aria-label", `Add: ${word}`);
       hint.addEventListener("click", () => addWord(word));
       hints.append(hint);
+    }
+    // A plus that opens the same words as a list to pick from, so adding a
+    // part never depends on knowing the hint words.
+    const available = (["and", "or", "for"] as const).filter((word) => allowed[word]);
+    if (available.length > 0) {
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "hint hint-plus";
+      plus.textContent = "+";
+      plus.setAttribute("aria-label", "Add a part of the sentence");
+      plus.addEventListener("click", () => pickWord(available));
+      hints.append(plus);
     }
 
     preview.textContent = sentenceOf(editor.draft);
