@@ -32,7 +32,14 @@ const REQUIRED = [
   "INVESTEC_API_KEY",
 ] as const;
 
-/** Throw a clear message naming every credential missing from .env. */
+/**
+ * Check that every credential the live client needs is present, and return
+ * them as one object. The three values never reach a log or a print.
+ *
+ * @param env The environment to read, usually process.env after loading .env.
+ * @returns The credentials, ready for createLiveClient.
+ * @throws Error naming every missing variable, when any of the three is absent.
+ */
 export function requiredEnv(env: NodeJS.ProcessEnv): LiveClientEnv {
   const missing = REQUIRED.filter((name) => !env[name]);
   if (missing.length > 0) {
@@ -49,7 +56,16 @@ export function requiredEnv(env: NodeJS.ProcessEnv): LiveClientEnv {
   };
 }
 
-/** The one way the rest of Dit builds an Investec client. */
+/**
+ * The one way the rest of Dit builds an Investec client (RULES.md R22).
+ * Mock mode never looks at credentials or the network. Live mode reads the
+ * credentials from the environment, or uses an injected fake in tests.
+ *
+ * @param mode "mock" for the offline client, "live" for the real API.
+ * @param options Optional test hooks: a fake client and/or an env source.
+ * @returns The chosen CardApi. In task 2 only listCards works on either.
+ * @throws Error naming every missing credential, in live mode with no .env.
+ */
 export async function createCardApi(
   mode: Mode,
   options: CreateOptions = {},
