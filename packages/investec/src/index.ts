@@ -15,8 +15,10 @@ export { createLiveApi, createLiveClient } from "./live.js";
 export { createMockApi } from "./mock.js";
 export { notImplemented } from "./types.js";
 
+/** Which Investec client to build: the real API or the offline mock. */
 export type Mode = "mock" | "live";
 
+/** Extra inputs for createCardApi. Both are optional and test-only. */
 export interface CreateOptions {
   /** A fake Investec client, for tests only. */
   client?: InvestecClientLike;

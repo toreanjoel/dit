@@ -28,6 +28,7 @@ export interface InvestecClientLike {
   getCards(): Promise<RawCard[]>;
 }
 
+/** The environment credentials the live client needs. Base URL is optional. */
 export interface LiveClientEnv {
   INVESTEC_CLIENT_ID: string;
   INVESTEC_CLIENT_SECRET: string;
