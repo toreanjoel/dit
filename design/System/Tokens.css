@@ -1,0 +1,51 @@
+:root {
+  --dit-paper: #F6F3EE;
+  --dit-ink: #1C1B19;
+  --dit-muted: #6D6960;
+  --dit-secondary: #827C73;
+  --dit-hairline: #CEC7BC;
+  --dit-code-surface: #EEEAE3;
+  --dit-money: #287653;
+  --dit-category: #975C0D;
+  --dit-time: #3666A6;
+  --dit-morse: #7250BA;
+  --dit-country: #227472;
+  --dit-channel: #A04D77;
+  --dit-decline: #B3463F;
+  --dit-space-4: 4px;
+  --dit-space-8: 8px;
+  --dit-space-12: 12px;
+  --dit-space-16: 16px;
+  --dit-space-24: 24px;
+  --dit-space-32: 32px;
+  --dit-space-48: 48px;
+  --dit-space-64: 64px;
+  --dit-title: normal 400 56px/64px "Fraunces", serif;
+  --dit-title-tracking: -2.54px;
+  --dit-prose: normal 400 31.5px/44px "Fraunces", serif;
+  --dit-prose-tracking: -0.662px;
+  --dit-action: italic 400 31.5px/44px "Fraunces", serif;
+  --dit-action-tracking: -0.819px;
+  --dit-value: normal 400 28.98px/44px "DM Mono", monospace;
+  --dit-value-tracking: -0.927px;
+  --dit-code: normal 400 23.5px/42px "DM Mono", monospace;
+  --dit-code-tracking: -0.52px;
+  --dit-label: normal 400 17px/24px "DM Mono", monospace;
+  --dit-label-tracking: 2.4px;
+}
+
+[data-theme="night"] {
+  --dit-paper: #141311;
+  --dit-ink: #ECE7DF;
+  --dit-muted: #AAA49A;
+  --dit-secondary: #999288;
+  --dit-hairline: #45413A;
+  --dit-code-surface: #1B1916;
+  --dit-money: #77C7A1;
+  --dit-category: #EBB86D;
+  --dit-time: #8FB9F1;
+  --dit-morse: #B89AF8;
+  --dit-country: #71C7C3;
+  --dit-channel: #E594B7;
+  --dit-decline: #ED8981;
+}

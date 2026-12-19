@@ -1,0 +1,27 @@
+# Secrets and local data
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+data/
+
+# Local only: agent instructions, build log, reference project
+AGENTS.md
+buildlog/
+reference/
+
+# WireGuard and signing keys
+*.conf
+*.key
+*.jks
+*.keystore
+android/local.properties
+
+# Build output
+node_modules/
+dist/
+build/
+.gradle/
+.nullrouter/
+.DS_Store

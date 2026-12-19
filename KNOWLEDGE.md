@@ -1,0 +1,161 @@
+# Knowledge notes
+
+What was checked, what was learned, and what the next builder should know.
+Newest entries go at the bottom of each section. Account numbers, card ids,
+card keys and tokens are always masked.
+
+## Confirmed facts
+
+These are true as tested. Code must agree with them.
+
+| Fact | Checked | Where |
+| --- | --- | --- |
+| Card code can read the clock. `Date.now()` returns UTC milliseconds. | 2026-12-19 | Simulator |
+| The purchase amount is at `authorization.centsAmount`, as a string. | 2026-12-19 | Simulator |
+| The shop's category code is at `authorization.merchant.category.code`, as a string. | 2026-12-19 | Simulator |
+| A time check in card code ends by itself. No new upload is needed. | 2026-12-19 | Simulator |
+| After an approval the `afterTransaction` hook runs. After a decline the `afterDecline` hook runs. | 2026-12-19 | Simulator |
+| Nothing in `authorization` says whether a purchase was online or in person. | 2026-12-19 | Simulator |
+
+## Check V1: what does card code receive?
+
+**Date:** 2026-12-19, Investec Online card code simulator.
+
+**Code used:**
+
+```js
+const beforeTransaction = async (authorization) => {
+  console.log("now", Date.now(), new Date().toISOString());
+  console.log("auth", JSON.stringify(authorization));
+  return true;
+};
+const afterTransaction = async (transaction) => {};
+const afterDecline = async (transaction) => {};
+```
+
+**Result (account number and card id masked):**
+
+```json
+{
+  "accountNumber": "***********",
+  "dateTime": "2026-12-19T12:47:15.030Z",
+  "centsAmount": "10000",
+  "currencyCode": "zar",
+  "type": "card",
+  "reference": "simulation",
+  "card": { "id": "*******" },
+  "merchant": {
+    "category": { "code": "5462", "key": "bakeries", "name": "Bakeries" },
+    "name": "The Coders Bakery",
+    "city": "Cape Town",
+    "country": { "code": "ZA", "alpha3": "ZAF", "name": "South Africa" }
+  }
+}
+```
+
+**What it means for the build:**
+
+- `read()` in the card program is correct as written in the spec:
+  `Number(authorization.centsAmount)` and `Number(authorization.merchant.category.code)`.
+- Both values are strings, so they must be converted before comparing.
+- The category also has a readable `key` ("bakeries"). The build uses the numeric `code`.
+- Country is available (`merchant.country.code`) but version 1 does not use it.
+
+## Check V2: can card code read the time?
+
+**Date:** 2026-12-19, same run as V1.
+
+**Result:** the log line was `now 1797684436667 2026-12-19T12:47:16.667Z`.
+The log entry's own timestamp was the same instant, so the value is real UTC time
+in milliseconds. In that run, `Date.now()` was about 1.6 seconds after the
+purchase's own `dateTime`.
+
+**What it means for the build:** the server can write a fixed end time into the
+code, and the card can compare it with `Date.now()`.
+
+**Still to do:** measure the difference between the card's clock and the server's
+clock, and repeat on a real purchase.
+
+## Check V5: does a timed check end by itself?
+
+**Date:** 2026-12-19, simulator.
+
+**Code used:**
+
+```js
+const EXPIRES_AT = 1797684950810; // about one minute ahead when pasted
+const beforeTransaction = async (authorization) => {
+  const ok = Date.now() < EXPIRES_AT;
+  console.log("decision", ok, Date.now(), EXPIRES_AT);
+  return ok;
+};
+const afterTransaction = async (transaction) => {};
+const afterDecline = async (transaction) => {};
+```
+
+**Result:**
+
+| Run | Card clock (UTC) | Against the end time | Log | `authorizationApproved` | Hook that ran next |
+| --- | --- | --- | --- | --- | --- |
+| Before | 12:54:50.217 | 60.6 seconds before | `decision true` | `true` | `afterTransaction` |
+| After | 12:56:43.349 | 52.5 seconds after | `decision false` | `false` | `afterDecline` |
+
+The code was not changed between the two runs.
+
+**What it means for the build:** a timed document needs one upload. The server
+keeps no timers and undoes nothing.
+
+**Still to do:** repeat with the real template, where a default sits underneath,
+and on a real purchase.
+
+## Things that went wrong, and why
+
+- **First expiry test declined straight away.** The end time was left at the
+  placeholder `0`, so every time was "after" it. The log showed it: the last
+  number in `decision false 1797684700810 0` is the end time. Always log the
+  values being compared.
+- **`authorizationApproved` was `null` in the first outputs.** Those came from a
+  view that shows one execution. The full simulation output, with
+  `beforeTransaction`, `afterTransaction` and `afterDecline` sections, reports
+  `true` or `false` correctly.
+
+## Observations, not yet understood
+
+- `beforeTransaction` took 971 ms and 367 ms in the simulator. Real timings are unknown.
+- Every execution reports `smsCount`, `emailCount` and `pushNotificationCount`,
+  all 0. What they count has not been looked into. Version 1 sends nothing from
+  card code, so this does not affect the build.
+
+## Not yet checked
+
+| Check | Question |
+| --- | --- |
+| V3 | How long after an upload does a real purchase follow the new code? |
+| V4 | Does reading the published code back return exactly what was saved? |
+| V6 | Are there rate limits on save and publish? How long does a token last? |
+| V7 | How long does watch to phone to server take? Does it work with the phone screen off? |
+| V8 | Can the phone, on mobile data, reach the home server through Tunneld? |
+| V9 | Do card charges made without the card present reach card code? |
+| Extra | Does switching the card's programmable feature off through the API work? (For "Remove code".) |
+
+## Template for a new entry
+
+Copy this block, fill it in, and put it above "Things that went wrong".
+
+```text
+## Check <number>: <the question>
+
+**Date:** <YYYY-MM-DD>, <simulator | real card | device>.
+
+**Code or steps used:**
+<the exact code or commands>
+
+**Result:**
+<the output, with account numbers, card ids, keys and tokens masked>
+
+**What it means for the build:**
+<one to three plain sentences>
+
+**Still to do:**
+<what this did not prove, or "nothing">
+```
