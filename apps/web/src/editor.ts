@@ -97,8 +97,9 @@ export function idFromName(name: string): string {
 
 /**
  * Which hint words the sentence offers right now (SPEC section 8): "and" only
- * when the last clause has no shop type yet, "or" as a new clause up to the
- * schema's eight, "for" once per custom document.
+ * when the last clause has no shop type yet, "or" once, as a second clause,
+ * and "for" once per custom document. Each word can be added at most once, so
+ * a sentence stays short.
  *
  * @param draft - the form state.
  * @returns which of the three words can be added.
@@ -107,7 +108,7 @@ export function canAdd(draft: Draft): { and: boolean; or: boolean; for: boolean 
   const last = draft.clauses[draft.clauses.length - 1];
   return {
     and: last !== undefined && !last.shop.present,
-    or: draft.clauses.length < 8,
+    or: draft.clauses.length < 2,
     for: draft.kind !== "default" && !draft.minutes.present,
   };
 }
