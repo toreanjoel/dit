@@ -154,6 +154,12 @@ button:focus-visible,
   color: var(--muted);
 }
 
+.add-btn {
+  margin-left: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+
 /* The quiet status line at the bottom (SPEC section 8). */
 .status {
   position: fixed;
