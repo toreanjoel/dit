@@ -32,3 +32,10 @@ touches the network.
 | `POST /admin/login`, `POST /admin/logout` | Starts and ends the session |
 | `GET /admin/library` | The newest saved revision, or `revision: 0` when nothing is saved |
 | `PUT /admin/library` | Validates and saves a new revision. Never uploads |
+| `GET /v1/documents` | The custom documents and the library revision |
+| `POST /v1/resolve` | Looks a Morse code up. Uploads nothing |
+| `POST /v1/upload` | Compiles and uploads; answers `uploaded`, `no_default`, `unknown_document`, `stale` or `failed` |
+| `GET /v1/status` | Reads the card's code and reports what it is running, cached for 10 seconds |
+
+The device routes are unsigned until task 9, so they stay on the private
+network only. Uploads run one at a time; nothing is retried or queued.

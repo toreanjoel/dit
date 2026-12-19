@@ -53,9 +53,12 @@ export function saveLibrary(
   }
   const revision = nextRevision(db);
   const savedAt = new Date().toISOString();
+  // The revision inside the JSON is kept equal to the row, so a device's
+  // `revision` and the compiled library always agree.
+  const storedJson = JSON.stringify({ ...parsed.data, revision });
   db.prepare("INSERT INTO library (revision, json, saved_at) VALUES (?, ?, ?)").run(
     revision,
-    JSON.stringify(parsed.data),
+    storedJson,
     savedAt,
   );
   return { revision, savedAt };

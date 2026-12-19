@@ -52,7 +52,7 @@ with no new upload.
 | `packages/investec/` | The Investec client: list cards, behind one `CardApi` interface, live and mock |
 | `packages/schema/` | The document model: one Zod schema, shop types, the sentence renderer |
 | `packages/compiler/` | The compiler: the card program template, `compile`, `evaluate`, `readCardData` |
-| `apps/server/` | The home server: storage, the admin password, the library routes |
+| `apps/server/` | The home server: storage, the admin password, the library and upload routes |
 
 More folders are added as the build progresses: the documents page,
 the phone app and the watch app.
