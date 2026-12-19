@@ -20,6 +20,9 @@ These are true as tested. Code must agree with them.
 | The simulate endpoint requires `MerchantName` and `Simulationcode` fields that investec-api 2.0.0 does not model; without them it answers 400. Values still unknown. | 2026-12-19 | Live API, check V5 |
 | Card read-back is byte-identical to what was saved (check V4, real card). | 2026-12-19 | Live API, check V4 |
 | The library's simulate error text includes the full card key; scripts must scrub it before printing. | 2026-12-19 | Live API, check V5 |
+| The simulate body, exactly as Investec's Cards API guide writes it: `{"simulationcode": "<the whole card program as one string>", "centsAmount": "5050", "currencyCode": "zar", "merchantCode": 5462, "merchantName": "The Coders Bakery", "merchantCity": "Cape Town", "countryCode": "ZA"}`. `simulationcode` is the code itself, not an id. | 2026-12-19 | Author, Investec Cards API guide |
+| The investec-api 2.0.0 `simulateFunctionExecution` did not send `merchantName` or `simulationcode`; the library forwards the input object untouched, so the live client now sends the guide's full body through it. | 2026-12-19 | Live API, check V5 |
+| Check V5 passes on the real card: the timed custom is approved before its end and declined after it, and the default approves at both moments. | 2026-12-19 | Live API, check V5 |
 
 ## Check V1: what does card code receive?
 
