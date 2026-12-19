@@ -557,3 +557,49 @@ button:focus-visible,
 .setup-inner .confirm-panel {
   margin: 1.5rem auto 0;
 }
+
+/* Square-free round icon buttons in the deck nav, matching the arrows. */
+.icon-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The settings window: devices and history, out of the scrolling deck. */
+.settings-dialog {
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 1.5rem 2rem 2rem;
+  max-width: 34rem;
+  width: calc(100vw - 4rem);
+  max-height: 80dvh;
+  overflow-y: auto;
+}
+
+.settings-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.settings-head .page-title {
+  margin: 0;
+}
+
+.settings-heading {
+  font-family: var(--font-title);
+  font-size: 1.1rem;
+  font-weight: 400;
+  margin: 1.5rem 0 0.5rem;
+}
