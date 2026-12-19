@@ -12,6 +12,7 @@
 import { compile } from "@dit/compiler";
 import { createCardApi } from "@dit/investec";
 import type { Library } from "@dit/schema";
+import { scrubCardKey } from "./mask.js";
 
 /** A library: default under R300, plus a custom document ending in a minute. */
 const LIBRARY: Library = {
@@ -55,9 +56,14 @@ const { code } = compile(LIBRARY, { kind: "custom", id: "preset", expiresAt: end
 const customBuy = { amountCents: 50000, merchantCategoryCode: "5411" };
 const defaultBuy = { amountCents: 20000, merchantCategoryCode: "5812" };
 
-const before = await api.simulate(code, customBuy);
-const approved = before[0]?.authorizationApproved;
-console.log(`before the end (${new Date(end).toISOString()}): custom approved: ${String(approved)}`);
+try {
+  const before = await api.simulate(code, customBuy);
+  const approved = before[0]?.authorizationApproved;
+  console.log(`before the end (${new Date(end).toISOString()}): custom approved: ${String(approved)}`);
+} catch (error) {
+  console.log(`simulate refused - ${scrubCardKey(error instanceof Error ? error.message : String(error))}`);
+  process.exit(1);
+}
 
 console.log("waiting for the end time...");
 await sleep(end - Date.now() + 5_000);

@@ -15,6 +15,7 @@
 import { compile } from "@dit/compiler";
 import { createCardApi } from "@dit/investec";
 import type { Library } from "@dit/schema";
+import { scrubCardKey } from "./mask.js";
 
 /** A tiny valid library: one default clause, no customs. */
 const LIBRARY: Library = {
@@ -57,7 +58,7 @@ for (let i = 1; i <= count; i += 1) {
     console.log(`${at} upload ${i}/${count}: ok`);
   } catch (error) {
     refusals += 1;
-    console.log(`${at} upload ${i}/${count}: REFUSED - ${error instanceof Error ? error.message : String(error)}`);
+    console.log(`${at} upload ${i}/${count}: REFUSED - ${scrubCardKey(error instanceof Error ? error.message : String(error))}`);
   }
   if (i < count) await sleep(gapSeconds * 1000);
 }

@@ -1,6 +1,18 @@
 // Shared helpers for the validate scripts. Nothing here touches the network.
 
 /**
+ * Scrub card keys out of an error message before printing it. The library's
+ * own error text can include the full card key (seen in the real API in
+ * December 2026), so every script scrubs before it prints.
+ *
+ * @param message The error text, from anywhere.
+ * @returns The same text with every "cardKey":"..." value replaced by asterisks.
+ */
+export function scrubCardKey(message: string): string {
+  return message.replace(/("cardKey"\s*:\s*")[^"]*(")/g, '$1***$2');
+}
+
+/**
  * Keys whose values are always masked in printed output. Matched against the
  * last path segment, case-insensitively.
  */
