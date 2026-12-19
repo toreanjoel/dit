@@ -3,7 +3,7 @@ import wordmarkPaperUrl from "../../../design/Brand/Wordmark-on-Paper.svg";
 import wordmarkNightUrl from "../../../design/Brand/Wordmark-on-Night.svg";
 import type { Document, Library as LibraryType } from "@dit/schema";
 import { toPage, type LibraryResponse } from "./documents.js";
-import { mountSentenceEditor, type PreviewTarget } from "./sentence-editor.js";
+import { mountSentenceEditor } from "./sentence-editor.js";
 import {
   amountFromInput,
   sampleLine,
@@ -555,60 +555,6 @@ function signIn(password: string): Promise<void> {
     .then(() => undefined);
 }
 
-/** The last preview the server sent, and the timer that debounces edits. */
-let previewTimer: ReturnType<typeof setTimeout> | undefined;
-
-/**
- * Send the draft to `POST /admin/preview` after a short pause and show the
- * sample results and the code (SPEC section 8).
- *
- * @param library - the library the draft would make, or `null` when incomplete.
- * @param target - the document the draft previews: the default, or one custom.
- */
-function preview(library: LibraryType | null, target: PreviewTarget | null): void {
-  if (previewTimer !== undefined) clearTimeout(previewTimer);
-  const panel = document.querySelector<HTMLElement>("#preview-panel")!;
-  const status = document.querySelector<HTMLElement>("#preview-status")!;
-  if (library === null || target === null) {
-    panel.hidden = false;
-    status.textContent = "The sentence is not complete yet.";
-    return;
-  }
-  previewTimer = setTimeout(() => {
-    void fetch("/admin/preview", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ library, target }),
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          const body = (await response.json().catch(() => ({}))) as { detail?: string };
-          status.textContent = body.detail ?? `The server answered ${response.status}.`;
-          return;
-        }
-        const body = (await response.json()) as {
-          code: string;
-          results: { cents: number; mcc: number; approved: boolean }[];
-        };
-        panel.hidden = false;
-        status.textContent = "Unsaved changes — preview only, nothing saved.";
-        const list = document.querySelector<HTMLElement>("#sample-results")!;
-        list.replaceChildren(
-          ...body.results.map((result) => {
-            const item = document.createElement("li");
-            item.textContent = `R${result.cents / 100}: ${result.approved ? "approved" : "declined"}`;
-            item.className = result.approved ? "approved" : "declined";
-            return item;
-          }),
-        );
-        document.querySelector<HTMLElement>("#code-view")!.textContent = body.code;
-      })
-      .catch(() => {
-        status.textContent = "The preview could not reach the server.";
-      });
-  }, 300);
-}
-
 // Night is the default; paper only when the owner picked it.
 setTheme(localStorage.getItem(THEME_KEY) === "paper" ? "paper" : "night");
 
@@ -910,7 +856,6 @@ async function saveLibrary(library: LibraryType): Promise<string | undefined> {
 
 mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
   library: () => savedLibrary,
-  changed: preview,
   save: saveLibrary,
   saved: showSaved,
 });
@@ -948,12 +893,6 @@ deck.addEventListener(
   { passive: false },
 );
 document.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key === "/") {
-    event.preventDefault();
-    const view = document.querySelector<HTMLElement>("#code-view")!;
-    view.hidden = !view.hidden;
-    return;
-  }
   const target = event.target as HTMLElement | null;
   if (target !== null && ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(target.tagName)) return;
   if (event.key === "ArrowRight") goToPage(currentIndex() + 1);
