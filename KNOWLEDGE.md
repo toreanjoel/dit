@@ -189,6 +189,27 @@ of what the card is running agrees with the card itself.
 here. The card checks its own clock, so nothing is undone later (RULES.md R5),
 but the delay between publish and a purchase using the new code is unknown.
 
+## Check V3 (part two): the uploaded code governs purchases in the IDE
+
+**Date:** 2026-12-19, real card, run by the author in the Investec IDE.
+
+**Code or steps used:**
+The default document (under R800 at groceries) was uploaded with the simulator,
+then `pnpm sim show` printed the compiled program, which was pasted into the
+Investec IDE. Two purchases were simulated against it.
+
+**Result:**
+A purchase of 81000 cents was declined: `authorizationApproved` was false on
+`beforeTransaction` and `afterDecline` ran. A purchase under the limit was
+approved: `authorizationApproved` was true and `afterTransaction` ran.
+
+**What it means for the build:**
+The program the server wrote is the program the card runs, and the amount check
+works at the real boundary. Nothing else had to be undone afterwards.
+
+**Still to do:** the shop condition was not tested in the IDE — only the amount.
+A purchase at a non-grocery merchant under the limit should also be declined.
+
 ## Things that went wrong, and why
 
 - **First expiry test declined straight away.** The end time was left at the
