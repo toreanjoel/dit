@@ -216,21 +216,16 @@ function draw(response: unknown): void {
 /**
  * Show either the guided setup or the rest of the deck (SPEC section 8):
  * with no default saved the page shows only the setup, because nothing can
- * be uploaded without one.
+ * be uploaded without one. Devices and history live in the settings window,
+ * not in the deck.
  *
  * @param hasDefault - whether the saved library has a default document.
  */
 function showSetupOrDeck(hasDefault: boolean): void {
   document.querySelector<HTMLElement>("#setup-page")!.hidden = hasDefault;
-  for (const id of ["#editor-page", "#devices-page", "#history-page"]) {
-    document.querySelector<HTMLElement>(id)!.hidden = !hasDefault;
-  }
+  document.querySelector<HTMLElement>("#editor-page")!.hidden = !hasDefault;
   document.querySelector<HTMLButtonElement>("#add-document")!.hidden = !hasDefault;
-  if (hasDefault) {
-    resetSetup();
-    void refreshDevices();
-    void refreshHistory();
-  }
+  if (hasDefault) resetSetup();
 }
 
 /** The pages of the deck, in order; hidden pages do not count. */
@@ -248,10 +243,6 @@ function goToPage(index: number): void {
   const all = pages();
   const clamped = Math.max(0, Math.min(index, all.length - 1));
   deck.scrollTo({ left: clamped * deck.clientWidth, behavior: "smooth" });
-  const target = all[clamped];
-  // The devices and history lists are refreshed when their page comes up.
-  if (target?.id === "devices-page") void refreshDevices();
-  if (target?.id === "history-page") void refreshHistory();
 }
 
 /** Keep the page label and the arrow buttons in step with the scroll. */
@@ -617,6 +608,22 @@ document.querySelector<HTMLButtonElement>("#setup-upload-yes")!.addEventListener
 });
 document.querySelector<HTMLButtonElement>("#setup-upload-no")!.addEventListener("click", () => {
   void load();
+});
+
+// The settings window: devices and history live here, not in the scrolling
+// deck. Opening it refreshes both lists.
+const settingsDialog = document.querySelector<HTMLDialogElement>("#settings-dialog")!;
+document.querySelector<HTMLButtonElement>("#settings-button")!.addEventListener("click", () => {
+  settingsDialog.showModal();
+  void refreshDevices();
+  void refreshHistory();
+});
+document.querySelector<HTMLButtonElement>("#settings-close")!.addEventListener("click", () => {
+  settingsDialog.close();
+});
+settingsDialog.addEventListener("click", (event) => {
+  // Clicking the dimmed area around the window closes it.
+  if (event.target === settingsDialog) settingsDialog.close();
 });
 
 // The Devices view: a one-time pairing code for 5 minutes, and the list of
