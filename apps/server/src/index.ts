@@ -6,6 +6,9 @@ import { readLibrary, saveLibrary, LibraryRejected } from "./library.js";
 import { login, logout, tokenFromCookie, isValidSession } from "./auth.js";
 import { registerDeviceRoutes } from "./device-routes.js";
 import { createCardApi, type CardApi } from "@dit/investec";
+import { Library } from "@dit/schema";
+import { compile, evaluate, type UploadTarget } from "@dit/compiler";
+import { SAMPLE_PURCHASES } from "./upload.js";
 
 /** Everything a running server exposes, so tests can close it again. */
 export interface Server {
@@ -67,6 +70,49 @@ export async function createServer(
       }
       throw error;
     }
+  });
+
+  app.post<{ Body: { library?: unknown; target?: { kind?: string; id?: string } } }>(
+    "/admin/preview",
+    async (request, reply) => {
+      if (!isValidSession(sessions, tokenFromCookie(request.headers.cookie))) {
+        return reply.code(401).send({ error: "not_signed_in" });
+      }
+      const parsed = Library.safeParse(request.body?.library);
+      if (!parsed.success) {
+        const first = parsed.error.issues[0]!;
+        return reply.code(400).send({ error: "invalid_library", detail: first.message });
+      }
+      if (parsed.data.default === null) {
+        return reply.code(400).send({ error: "no_default", detail: "a default document is required" });
+      }
+      const targetRaw = request.body?.target;
+      const target: UploadTarget =
+        targetRaw?.kind === "custom" && typeof targetRaw.id === "string"
+          ? { kind: "custom", id: targetRaw.id }
+          : { kind: "default" };
+      try {
+        const { code, hash } = compile(parsed.data, target, Date.now());
+        const results = SAMPLE_PURCHASES.map((purchase) => ({
+          cents: purchase.cents,
+          mcc: purchase.mcc,
+          approved: evaluate(code, purchase, Date.now()),
+        }));
+        return { code, hash, results };
+      } catch (error) {
+        return reply.code(400).send({ error: "compile_failed", detail: (error as Error).message });
+      }
+    },
+  );
+
+  app.get("/admin/audit", async (request, reply) => {
+    if (!isValidSession(sessions, tokenFromCookie(request.headers.cookie))) {
+      return reply.code(401).send({ error: "not_signed_in" });
+    }
+    const rows = db
+      .prepare("SELECT at, actor, target, result, code_hash FROM audit ORDER BY id DESC LIMIT 100")
+      .all() as { at: string; actor: string; target: string; result: string; code_hash: string | null }[];
+    return rows;
   });
 
   app.post("/admin/login", async (request, reply) => {
