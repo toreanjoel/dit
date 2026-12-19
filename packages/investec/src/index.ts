@@ -10,10 +10,17 @@ import type { CardApi } from "./types.js";
 
 export type { CardApi, DitCard, Purchase } from "./types.js";
 export { maskCardNumber, toDitCard } from "./live.js";
-export type { InvestecClientLike, LiveClient, LiveClientEnv, RawCard } from "./live.js";
+export type {
+  InvestecCardLike,
+  InvestecClientLike,
+  LiveClient,
+  LiveClientEnv,
+  RawCard,
+  RawCardCode,
+  RawSimulateInput,
+} from "./live.js";
 export { createLiveApi, createLiveClient } from "./live.js";
 export { createMockApi } from "./mock.js";
-export { notImplemented } from "./types.js";
 
 /** Which Investec client to build: the real API or the offline mock. */
 export type Mode = "mock" | "live";

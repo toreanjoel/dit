@@ -1,21 +1,72 @@
 import { describe, expect, it } from "vitest";
 import cardsFixture from "./fixtures/cards.json" with { type: "json" };
-import { createLiveApi, maskCardNumber, toDitCard, type RawCard } from "../src/live.js";
+import {
+  createLiveApi,
+  maskCardNumber,
+  toDitCard,
+  type InvestecCardLike,
+  type RawCard,
+  type RawSimulateInput,
+} from "../src/live.js";
 
 const RAW_CARDS: RawCard[] = cardsFixture.data.cards;
 
-/** A fake version of the investec-api library client. Never touches the network. */
-function fakeLibraryClient() {
+/** Calls recorded by the fake card, so the tests can check the mapping. */
+interface Calls {
+  saved: string[];
+  published: string[];
+  simulated: RawSimulateInput[];
+}
+
+/**
+ * A fake version of the library's Card: the read fields from the fixture plus
+ * write methods that record what they were called with. Never touches network.
+ *
+ * @param calls The recorder shared by the fake card under test.
+ * @returns A card the live client can write through.
+ */
+function fakeCard(calls: Calls): InvestecCardLike {
   return {
-    async getCards() {
-      return RAW_CARDS;
+    ...RAW_CARDS[0]!,
+    async updateSavedCode(code: string) {
+      calls.saved.push(code);
+      return { codeId: "code-id-1", code };
+    },
+    async publishSavedCode(codeId: string) {
+      calls.published.push(codeId);
+      return { codeId, code: "published" };
+    },
+    async getPublishedCode() {
+      return { codeId: "code-id-1", code: "published" };
+    },
+    async simulateFunctionExecution(input: RawSimulateInput) {
+      calls.simulated.push(input);
+      return [{ authorizationApproved: true }];
+    },
+  };
+}
+
+/**
+ * A fake version of the investec-api library client. Never touches the network.
+ *
+ * @returns The client under test and the recorder for its calls.
+ */
+function fakeLibraryClient() {
+  const calls: Calls = { saved: [], published: [], simulated: [] };
+  const card = fakeCard(calls);
+  return {
+    calls,
+    client: {
+      async getCards() {
+        return [card];
+      },
     },
   };
 }
 
 describe("live client (against a fake library)", () => {
   it("lists cards and keeps only the four allowed fields", async () => {
-    const api = createLiveApi(fakeLibraryClient());
+    const api = createLiveApi(fakeLibraryClient().client);
     const cards = await api.listCards();
     expect(cards).toHaveLength(1);
     expect(Object.keys(cards[0]!).sort()).toEqual([
@@ -27,7 +78,7 @@ describe("live client (against a fake library)", () => {
   });
 
   it("never carries account fields through", async () => {
-    const api = createLiveApi(fakeLibraryClient());
+    const api = createLiveApi(fakeLibraryClient().client);
     const cards = await api.listCards();
     const leaked = ["AccountNumber", "AccountId", "EmbossedName", "CardNumber"].filter(
       (field) => field in (cards[0] as object),
@@ -40,13 +91,54 @@ describe("live client (against a fake library)", () => {
     expect(toDitCard(RAW_CARDS[0]!).maskedNumber).toBe("\u2022\u2022\u2022\u2022 0000");
   });
 
-  it("refuses the four write methods until task 6", async () => {
-    const api = createLiveApi(fakeLibraryClient());
-    await expect(api.saveCode("x")).rejects.toThrow("not implemented until task 6");
-    await expect(api.publishCode("id")).rejects.toThrow("not implemented until task 6");
-    await expect(api.getPublishedCode()).rejects.toThrow("not implemented until task 6");
+  it("saveCode saves the program and returns its id", async () => {
+    const fake = fakeLibraryClient();
+    const api = createLiveApi(fake.client);
+    const codeId = await api.saveCode("const DIT = {};");
+    expect(codeId).toBe("code-id-1");
+    expect(fake.calls.saved).toEqual(["const DIT = {};"]);
+  });
+
+  it("publishCode publishes by id", async () => {
+    const fake = fakeLibraryClient();
+    const api = createLiveApi(fake.client);
+    await api.publishCode("code-id-1");
+    expect(fake.calls.published).toEqual(["code-id-1"]);
+  });
+
+  it("getPublishedCode reads the program back as one string", async () => {
+    const api = createLiveApi(fakeLibraryClient().client);
+    expect(await api.getPublishedCode()).toEqual(["published"]);
+  });
+
+  it("simulate maps the purchase onto the simulator payload", async () => {
+    const fake = fakeLibraryClient();
+    const api = createLiveApi(fake.client);
+    const executions = await api.simulate("code", {
+      amountCents: 12345,
+      merchantCategoryCode: "5411",
+    });
+    expect(executions).toEqual([{ authorizationApproved: true }]);
+    expect(fake.calls.simulated).toEqual([
+      {
+        code: "code",
+        centsAmount: "12345",
+        currencyCode: "zar",
+        merchantCode: 5411,
+        merchantCity: "Cape Town",
+        countryCode: "ZA",
+      },
+    ]);
+  });
+
+  it("refuses writes when the account has no programmable card", async () => {
+    const blocked = { ...fakeCard({ saved: [], published: [], simulated: [] }), IsProgrammable: false };
+    const api = createLiveApi({ async getCards() { return [blocked]; } });
+    await expect(api.saveCode("x")).rejects.toThrow("no programmable card");
+    await expect(api.publishCode("id")).rejects.toThrow("no programmable card");
+    await expect(api.getPublishedCode()).rejects.toThrow("no programmable card");
     await expect(
       api.simulate("x", { amountCents: 100, merchantCategoryCode: "5411" }),
-    ).rejects.toThrow("not implemented until task 6");
+    ).rejects.toThrow("no programmable card");
   });
 });
