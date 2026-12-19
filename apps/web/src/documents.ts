@@ -3,6 +3,8 @@ import { sentenceParts, type SentencePart } from "./sentence-parts.js";
 
 /** One document as the read-only list shows it. */
 export interface DocumentRow {
+  /** The document's id, used when uploading. */
+  id: string;
   /** The document's name, shown as the row heading. */
   name: string;
   /** `default` or `custom`, shown as a label. */
@@ -82,6 +84,7 @@ export function rowsFromLibrary(library: Library): DocumentRow[] {
     (document): document is Document => document !== undefined,
   );
   return documents.map((document) => ({
+    id: document.id,
     name: document.name,
     kind: document.kind,
     code: document.code,

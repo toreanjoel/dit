@@ -20,6 +20,29 @@
       </section>
 
       <div id="deck" class="deck" hidden>
+        <section class="page page-setup" id="setup-page" hidden>
+          <div class="page-inner setup-inner">
+            <h1 class="setup-question">What should your card always allow, with nothing from you?</h1>
+            <div class="setup-starters">
+              <button class="btn setup-starter" id="setup-nothing" type="button">Allow nothing.</button>
+              <button class="btn setup-starter" id="setup-under" type="button">Allow purchases under R___.</button>
+            </div>
+            <p class="setup-panel" id="setup-amount-panel" hidden>
+              <label class="setup-money" for="setup-cents">R</label>
+              <input id="setup-cents" type="text" inputmode="numeric" autocomplete="off" placeholder="amount" />
+            </p>
+            <ul id="setup-samples" class="sample-results" aria-live="polite"></ul>
+            <div class="setup-actions">
+              <button class="btn" id="setup-save" type="button" hidden>Save default</button>
+            </div>
+            <div class="confirm-panel" id="setup-upload-panel" hidden>
+              <p>Upload the default to the card now?</p>
+              <button class="btn" id="setup-upload-yes" type="button">Upload default now</button>
+              <button class="btn" id="setup-upload-no" type="button">Not now</button>
+            </div>
+          </div>
+        </section>
+
         <section class="page page-editor" id="editor-page">
           <div class="page-inner">
             <h2 class="page-title">New document</h2>
@@ -30,6 +53,22 @@
               <pre id="code-view" class="code-view" hidden></pre>
               <p class="hint-line">Press Ctrl+/ (or Cmd+/) to show the card program.</p>
             </section>
+          </div>
+        </section>
+
+        <section class="page" id="devices-page">
+          <div class="page-inner">
+            <h2 class="page-title">Devices</h2>
+            <ul id="device-list" class="device-list"></ul>
+            <button class="btn" id="pair-button" type="button">Pair a device</button>
+            <p id="pairing-code" class="pairing-code" hidden></p>
+          </div>
+        </section>
+
+        <section class="page" id="history-page">
+          <div class="page-inner">
+            <h2 class="page-title">History</h2>
+            <ul id="audit-list" class="audit-list"></ul>
           </div>
         </section>
       </div>

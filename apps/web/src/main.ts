@@ -3,6 +3,14 @@ import wordmarkUrl from "../../../design/Brand/Wordmark-on-Paper.svg";
 import type { Library as LibraryType } from "@dit/schema";
 import { toPage, type LibraryResponse } from "./documents.js";
 import { mountSentenceEditor } from "./sentence-editor.js";
+import {
+  amountFromInput,
+  sampleLine,
+  setupLibrary,
+  starterClauses,
+  type SampleResult,
+  type Starter,
+} from "./setup.js";
 import "./styles.css";
 
 /**
@@ -43,7 +51,7 @@ const deck = document.querySelector<HTMLElement>("#deck")!;
  * @param row - the document as the page shows it.
  * @returns the page element.
  */
-function documentPage(row: { name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
+function documentPage(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
   const page = document.createElement("section");
   page.className = "page page-doc";
   const inner = document.createElement("div");
@@ -75,8 +83,113 @@ function documentPage(row: { name: string; kind: string; code: string | undefine
     code.textContent = row.code;
     inner.append(code);
   }
+  inner.append(documentActions(row));
   page.append(inner);
   return page;
+}
+
+/**
+ * The upload and remove actions under a document's sentence (SPEC section
+ * 8). Uploading is always its own action and always asks first; removing the
+ * code takes two steps, the second stating that the card will allow
+ * everything.
+ *
+ * @param row - the document the page shows.
+ * @returns the row of buttons and the confirmation panel.
+ */
+function documentActions(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
+  const actions = document.createElement("div");
+  actions.className = "doc-actions";
+
+  const status = document.querySelector<HTMLElement>("#status")!;
+
+  /** Send the upload and say what happened. */
+  async function sendUpload(target: Record<string, unknown>, confirmToken?: string): Promise<void> {
+    const response = await fetch("/admin/upload", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ target, ...(confirmToken !== undefined ? { confirmToken } : {}) }),
+    });
+    const body = (await response.json().catch(() => ({}))) as {
+      result?: string;
+      confirm?: { token: string; expiresAt: number };
+      detail?: string;
+      error?: string | { code?: string; detail?: string };
+    };
+    if (!response.ok) {
+      const problem =
+        typeof body.error === "string" ? body.error : (body.error?.detail ?? body.detail);
+      status.textContent = problem ?? `The server answered ${response.status}.`;
+      return;
+    }
+    if (body.result === "needs_confirm" && body.confirm !== undefined) {
+      // Removing the code: the second step confirms it.
+      return sendUpload(target, body.confirm.token);
+    }
+    if (body.result === "uploaded") {
+      status.textContent = "Uploaded to the card.";
+      return;
+    }
+    const detail = typeof body.error === "object" ? body.error?.detail : body.error;
+    status.textContent = detail ?? `The upload ended with “${body.result ?? "nothing"}”.`;
+  }
+
+  const uploadButton = document.createElement("button");
+  uploadButton.type = "button";
+  uploadButton.className = "btn";
+  uploadButton.textContent = "Upload";
+  const confirmPanel = document.createElement("div");
+  confirmPanel.className = "confirm-panel";
+  confirmPanel.hidden = true;
+  const confirmText = document.createElement("p");
+  confirmPanel.append(confirmText);
+  const confirmYes = document.createElement("button");
+  confirmYes.type = "button";
+  confirmYes.className = "btn";
+  confirmYes.textContent = "Upload now";
+  const confirmNo = document.createElement("button");
+  confirmNo.type = "button";
+  confirmNo.className = "btn";
+  confirmNo.textContent = "Cancel";
+  confirmPanel.append(confirmYes, confirmNo);
+
+  uploadButton.addEventListener("click", () => {
+    // Show the name, the sentence and the duration before asking (SPEC).
+    confirmText.textContent = `Upload “${row.name}” to the card? ${row.parts.map((p) => p.text).join("")}`;
+    confirmPanel.hidden = false;
+    confirmYes.focus();
+  });
+  confirmYes.addEventListener("click", () => {
+    confirmPanel.hidden = true;
+    const target: Record<string, unknown> =
+      row.kind === "default" ? { kind: "default" } : { kind: "custom", id: row.id };
+    void sendUpload(target);
+  });
+  confirmNo.addEventListener("click", () => {
+    confirmPanel.hidden = true;
+  });
+  actions.append(uploadButton, confirmPanel);
+
+  if (row.kind === "default") {
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "btn danger";
+    removeButton.textContent = "Remove code";
+    let armed = false;
+    removeButton.addEventListener("click", () => {
+      if (!armed) {
+        // Two steps; the second states that the card will allow everything.
+        armed = true;
+        removeButton.textContent = "Click again — the card will allow everything";
+        return;
+      }
+      armed = false;
+      removeButton.textContent = "Remove code";
+      void sendUpload({ kind: "open" });
+    });
+    actions.append(removeButton);
+  }
+  return actions;
 }
 
 /** Draw the saved documents as pages, before the editor page. */
@@ -96,12 +209,33 @@ function draw(response: unknown): void {
   for (const row of page.rows) {
     deck.insertBefore(documentPage(row), editorPage);
   }
+  showSetupOrDeck(page.library !== null && page.library.default !== null);
   updatePageLabel();
 }
 
-/** The pages of the deck, in order. */
+/**
+ * Show either the guided setup or the rest of the deck (SPEC section 8):
+ * with no default saved the page shows only the setup, because nothing can
+ * be uploaded without one.
+ *
+ * @param hasDefault - whether the saved library has a default document.
+ */
+function showSetupOrDeck(hasDefault: boolean): void {
+  document.querySelector<HTMLElement>("#setup-page")!.hidden = hasDefault;
+  for (const id of ["#editor-page", "#devices-page", "#history-page"]) {
+    document.querySelector<HTMLElement>(id)!.hidden = !hasDefault;
+  }
+  document.querySelector<HTMLButtonElement>("#add-document")!.hidden = !hasDefault;
+  if (hasDefault) {
+    resetSetup();
+    void refreshDevices();
+    void refreshHistory();
+  }
+}
+
+/** The pages of the deck, in order; hidden pages do not count. */
 function pages(): HTMLElement[] {
-  return Array.from(deck.querySelectorAll<HTMLElement>(".page"));
+  return Array.from(deck.querySelectorAll<HTMLElement>(".page")).filter((page) => !page.hidden);
 }
 
 /** The index of the page in view. */
@@ -114,6 +248,10 @@ function goToPage(index: number): void {
   const all = pages();
   const clamped = Math.max(0, Math.min(index, all.length - 1));
   deck.scrollTo({ left: clamped * deck.clientWidth, behavior: "smooth" });
+  const target = all[clamped];
+  // The devices and history lists are refreshed when their page comes up.
+  if (target?.id === "devices-page") void refreshDevices();
+  if (target?.id === "history-page") void refreshHistory();
 }
 
 /** Keep the page label and the arrow buttons in step with the scroll. */
@@ -247,6 +385,259 @@ function preview(library: LibraryType | null, documentId: string | null): void {
 
 applyTokens();
 document.querySelector<HTMLImageElement>("#wordmark")!.src = wordmarkUrl;
+
+/** The starter the owner has chosen on the setup page, if any. */
+let setupStarter: Starter | null = null;
+
+/** Clear the setup page back to its first question. */
+function resetSetup(): void {
+  setupStarter = null;
+  document.querySelector<HTMLElement>("#setup-amount-panel")!.hidden = true;
+  document.querySelector<HTMLElement>("#setup-samples")!.replaceChildren();
+  document.querySelector<HTMLInputElement>("#setup-cents")!.value = "";
+  document.querySelector<HTMLButtonElement>("#setup-save")!.hidden = true;
+  document.querySelector<HTMLElement>("#setup-upload-panel")!.hidden = true;
+}
+
+/** The amount the owner has typed on the setup page, in whole cents. */
+function setupCents(): number | undefined {
+  return amountFromInput(document.querySelector<HTMLInputElement>("#setup-cents")!.value);
+}
+
+/**
+ * Show what the chosen default alone would approve and decline, by sending
+ * the draft default through `POST /admin/preview` (SPEC section 8, guided
+ * setup step 4). The Save button appears once the results are shown.
+ */
+async function setupSamples(): Promise<void> {
+  const list = document.querySelector<HTMLElement>("#setup-samples")!;
+  const saveButton = document.querySelector<HTMLButtonElement>("#setup-save")!;
+  const cents = setupCents();
+  if (setupStarter === null || (setupStarter === "under" && cents === undefined)) {
+    list.replaceChildren();
+    saveButton.hidden = true;
+    return;
+  }
+  const library = setupLibrary(starterClauses(setupStarter, cents), savedLibrary?.customs ?? []);
+  const response = await fetch("/admin/preview", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ library, target: { kind: "default" } }),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { detail?: string };
+    const item = document.createElement("li");
+    item.className = "declined";
+    item.textContent = body.detail ?? `The server answered ${response.status}.`;
+    list.replaceChildren(item);
+    saveButton.hidden = true;
+    return;
+  }
+  const body = (await response.json()) as { results: SampleResult[] };
+  list.replaceChildren(
+    ...body.results.map((result) => {
+      const item = document.createElement("li");
+      item.textContent = sampleLine(result);
+      item.className = result.approved ? "approved" : "declined";
+      return item;
+    }),
+  );
+  saveButton.hidden = false;
+}
+
+/** One paired device as `GET /admin/devices` answers it. */
+interface DeviceRow {
+  /** The device id. */
+  id: string;
+  /** The name the owner gave it. */
+  name: string;
+  /** When it paired, as ISO text. */
+  pairedAt: string;
+  /** When it was revoked, as ISO text, or null. */
+  revokedAt: string | null;
+}
+
+/** List the paired devices, newest pairing first, each with its state. */
+async function refreshDevices(): Promise<void> {
+  const list = document.querySelector<HTMLElement>("#device-list")!;
+  const response = await fetch("/admin/devices");
+  if (!response.ok) return;
+  const devices = (await response.json()) as DeviceRow[];
+  if (devices.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "muted-line";
+    empty.textContent = "No devices paired yet.";
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...devices.map(deviceRow));
+}
+
+/**
+ * One device as a row of the list: its name, when it paired, and a Revoke
+ * button while it still works (SPEC section 8, the Devices view).
+ *
+ * @param device - the device as the server lists it.
+ * @returns the list item.
+ */
+function deviceRow(device: DeviceRow): HTMLElement {
+  const item = document.createElement("li");
+  item.className = "device-row";
+  const name = document.createElement("span");
+  name.className = "device-name";
+  name.textContent = device.name;
+  const paired = document.createElement("span");
+  paired.className = "device-paired";
+  paired.textContent = `paired ${new Date(device.pairedAt).toLocaleDateString()}`;
+  item.append(name, paired);
+  if (device.revokedAt !== null) {
+    const revoked = document.createElement("span");
+    revoked.className = "device-revoked";
+    revoked.textContent = "Revoked";
+    item.append(revoked);
+    return item;
+  }
+  const revoke = document.createElement("button");
+  revoke.type = "button";
+  revoke.className = "btn danger";
+  revoke.textContent = "Revoke";
+  revoke.addEventListener("click", () => {
+    void fetch(`/admin/devices/${device.id}`, { method: "DELETE" }).then(() => refreshDevices());
+  });
+  item.append(revoke);
+  return item;
+}
+
+/** One audit row as `GET /admin/audit` answers it. */
+interface AuditRow {
+  /** When it happened, as ISO text. */
+  at: string;
+  /** Who or what did it: "owner" or "device". */
+  actor: string;
+  /** What it was about; a confirm token for the remove-code flow. */
+  target: string;
+  /** The result code, for example "uploaded". */
+  result: string;
+}
+
+/**
+ * List the audit log, newest first (SPEC section 8, the History view). The
+ * confirm tokens are never shown (RULES.md R18): those rows read
+ * “remove code”.
+ */
+async function refreshHistory(): Promise<void> {
+  const list = document.querySelector<HTMLElement>("#audit-list")!;
+  const response = await fetch("/admin/audit");
+  if (!response.ok) return;
+  const rows = (await response.json()) as AuditRow[];
+  list.replaceChildren(
+    ...rows.map((row) => {
+      const item = document.createElement("li");
+      const isConfirm = row.result === "confirm_issued" || row.result === "confirm_used";
+      const target = isConfirm ? "remove code" : row.target;
+      item.textContent = `${new Date(row.at).toLocaleString()} — ${row.actor} — ${target} — ${row.result.replaceAll("_", " ")}`;
+      return item;
+    }),
+  );
+}
+
+document.querySelector<HTMLButtonElement>("#setup-nothing")!.addEventListener("click", () => {
+  setupStarter = "nothing";
+  document.querySelector<HTMLElement>("#setup-amount-panel")!.hidden = true;
+  void setupSamples();
+});
+document.querySelector<HTMLButtonElement>("#setup-under")!.addEventListener("click", () => {
+  setupStarter = "under";
+  document.querySelector<HTMLElement>("#setup-amount-panel")!.hidden = false;
+  document.querySelector<HTMLInputElement>("#setup-cents")!.focus();
+  void setupSamples();
+});
+document.querySelector<HTMLInputElement>("#setup-cents")!.addEventListener("input", () => {
+  void setupSamples();
+});
+
+// Saving the default offers “Upload default now” (SPEC section 8, guided
+// setup step 5). The setup page stays up until the owner answers, so the
+// offer is never missed.
+document.querySelector<HTMLButtonElement>("#setup-save")!.addEventListener("click", () => {
+  const library = setupLibrary(
+    starterClauses(setupStarter ?? "nothing", setupCents()),
+    savedLibrary?.customs ?? [],
+  );
+  void fetch("/admin/library", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(library),
+  })
+    .then(async (response) => {
+      if (response.ok) {
+        savedLibrary = library;
+        document.querySelector<HTMLButtonElement>("#setup-save")!.hidden = true;
+        const panel = document.querySelector<HTMLElement>("#setup-upload-panel")!;
+        panel.hidden = false;
+        document.querySelector<HTMLButtonElement>("#setup-upload-yes")!.focus();
+        return;
+      }
+      if (response.status === 401) {
+        showLogin("The session expired. Sign in again.");
+        return;
+      }
+      const body = (await response.json().catch(() => ({}))) as { detail?: string; error?: string };
+      document.querySelector<HTMLElement>("#status")!.textContent =
+        body.detail ?? body.error ?? `The server answered ${response.status}.`;
+    })
+    .catch(() => {
+      document.querySelector<HTMLElement>("#status")!.textContent = "The server could not be reached.";
+    });
+});
+document.querySelector<HTMLButtonElement>("#setup-upload-yes")!.addEventListener("click", () => {
+  document.querySelector<HTMLElement>("#setup-upload-panel")!.hidden = true;
+  void fetch("/admin/upload", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ target: { kind: "default" } }),
+  })
+    .then(async (response) => {
+      const body = (await response.json().catch(() => ({}))) as {
+        result?: string;
+        error?: string | { detail?: string };
+      };
+      if (response.ok && body.result === "uploaded") {
+        document.querySelector<HTMLElement>("#status")!.textContent = "Uploaded to the card.";
+      } else {
+        const detail = typeof body.error === "object" ? body.error?.detail : body.error;
+        document.querySelector<HTMLElement>("#status")!.textContent =
+          detail ?? `The upload ended with “${body.result ?? response.status}”.`;
+      }
+      return load();
+    })
+    .catch(() => {
+      document.querySelector<HTMLElement>("#status")!.textContent = "The server could not be reached.";
+    });
+});
+document.querySelector<HTMLButtonElement>("#setup-upload-no")!.addEventListener("click", () => {
+  void load();
+});
+
+// The Devices view: a one-time pairing code for 5 minutes, and the list of
+// paired devices with their Revoke buttons.
+document.querySelector<HTMLButtonElement>("#pair-button")!.addEventListener("click", () => {
+  const line = document.querySelector<HTMLElement>("#pairing-code")!;
+  void fetch("/admin/pairing-codes", { method: "POST" })
+    .then(async (response) => {
+      if (!response.ok) {
+        document.querySelector<HTMLElement>("#status")!.textContent = `The server answered ${response.status}.`;
+        return;
+      }
+      const body = (await response.json()) as { code: string; expiresAt: number };
+      line.textContent = `One-time code: ${body.code} — it stops working at ${new Date(body.expiresAt).toLocaleTimeString()}.`;
+      line.hidden = false;
+    })
+    .catch(() => {
+      document.querySelector<HTMLElement>("#status")!.textContent = "The server could not be reached.";
+    });
+});
+
 mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
   library: () => savedLibrary,
   changed: preview,
