@@ -166,6 +166,29 @@ uploads within a few minutes.
 refusal, so the limit, if any, is higher. Not tested: a burst of back-to-back
 uploads, and token lifetime over hours.
 
+## Check V3: the first live upload, and what the card runs afterwards
+
+**Date:** 2026-12-19, real card, run by the author.
+
+**Code or steps used:**
+`pnpm start` with `DIT_INVESTEC_MODE=live`, `pnpm seed-default` to save the
+default document (under R800 at groceries), then the simulator:
+`pnpm sim pair <code>`, `pnpm sim upload default`, `pnpm sim status`.
+
+**Result:**
+The upload answered `uploaded`, with the card reporting `program: default` and
+`defaultCurrent: true`. Reading the card again a minute later gave the same
+answer, so the code stayed on the card and the read-back matched.
+
+**What it means for the build:**
+The whole path works against the real card: a paired device, a signed request,
+a compiled program, the save, the publish and the read-back. The server's idea
+of what the card is running agrees with the card itself.
+
+**Still to do:** how long a real purchase follows the new code is not measured
+here. The card checks its own clock, so nothing is undone later (RULES.md R5),
+but the delay between publish and a purchase using the new code is unknown.
+
 ## Things that went wrong, and why
 
 - **First expiry test declined straight away.** The end time was left at the
@@ -188,7 +211,7 @@ uploads, and token lifetime over hours.
 
 | Check | Question |
 | --- | --- |
-| V3 | How long after an upload does a real purchase follow the new code? |
+| V3 | How long after an upload does a real purchase follow the new code? The first live upload and its read-back are recorded above. |
 | V4 | Does reading the published code back return exactly what was saved? |
 | V6 | Are there rate limits on save and publish? How long does a token last? |
 | V7 | How long does watch to phone to server take? Does it work with the phone screen off? |
