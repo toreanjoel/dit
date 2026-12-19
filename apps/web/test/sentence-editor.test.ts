@@ -120,6 +120,15 @@ describe("sentence editor", () => {
     expect(container.querySelector<HTMLElement>("#sentence-line")!.textContent).toBe("Allow purchases .");
   });
 
+  it("removes an added part with its X", () => {
+    mount();
+    clickHint("for");
+    expect(container.querySelector(".token-minutes")).not.toBeNull();
+    container.querySelector<HTMLButtonElement>(".part-remove")!.click();
+    expect(container.querySelector(".token-minutes")).toBeNull();
+    expect(container.querySelector<HTMLElement>("#sentence-line")!.textContent).toBe("Allow purchases under R___.");
+  });
+
   it("refuses an unfinished sentence with a clear message", () => {
     mount();
     container.querySelector<HTMLInputElement>("#doc-name")!.value = "No amount";

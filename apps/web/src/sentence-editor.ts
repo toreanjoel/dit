@@ -84,6 +84,28 @@ function token(
   return button;
 }
 
+/**
+ * Wrap an added part of the sentence so it carries a small X at its top
+ * right that removes it (SPEC section 8: an added part can be taken away).
+ *
+ * @param nodes - the words and tokens of the part.
+ * @param remove - what the X does.
+ * @returns the wrapped part.
+ */
+function removable(nodes: Node[], remove: () => void): HTMLSpanElement {
+  const part = document.createElement("span");
+  part.className = "part";
+  part.append(...nodes);
+  const x = document.createElement("button");
+  x.type = "button";
+  x.className = "part-remove";
+  x.setAttribute("aria-label", "Remove this part");
+  x.title = "Remove this part";
+  x.addEventListener("click", remove);
+  part.append(x);
+  return part;
+}
+
 /** Plain text in the sentence. */
 function text(value: string): HTMLSpanElement {
   const span = document.createElement("span");
@@ -136,6 +158,8 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   typed.placeholder = "";
   typed.setAttribute("aria-label", "Type a word to add a part of the sentence");
   typed.autocomplete = "off";
+  // Kept for typing the words by keyboard, but not drawn: the pills do it.
+  typed.className = "visually-hidden";
   hints.append(typed);
 
   const preview = document.createElement("p");
@@ -156,7 +180,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   saveButton.id = "save-document";
   saveButton.textContent = "Save document";
 
-  nameRow.append(nameInput, line, hints, codeInput);
+  nameRow.append(nameInput, codeInput, line, hints);
   container.className = "doc-page editor-sheet";
   container.append(nameRow, preview, error, saveButton);
 
@@ -254,7 +278,16 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
 
   /** Draw one clause into the sentence line. */
   function drawClause(clause: ClauseDraft, index: number, many: boolean): void {
-    if (index > 0) line.append(text(", or "));
+    // A clause after the first is an added "or" part: it is drawn into its
+    // own wrapper with an X, then put into the line.
+    const target: HTMLElement = index > 0 ? document.createElement("span") : line;
+    if (index > 0) {
+      line.append(text(", "));
+      const or = document.createElement("span");
+      or.className = "hint-word";
+      or.textContent = "or ";
+      target.append(or);
+    }
     if (clause.amount.present) {
       const op = token(
         "comparison",
@@ -280,10 +313,12 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
         },
       );
       if (clause.amount.cents === undefined) money.classList.add("token-empty");
-      line.append(op, text(" "), money);
+      target.append(op, text(" "), money);
     }
     if (clause.shop.present) {
-      line.append(text(" and only at "));
+      const and = document.createElement("span");
+      and.className = "hint-word";
+      and.textContent = " and ";
       const words = clause.shop.shop === undefined ? "___" : SHOP_TYPES[clause.shop.shop].words;
       const shopToken = token(
         "shop",
@@ -303,7 +338,21 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
         },
       );
       if (clause.shop.shop === undefined) shopToken.classList.add("token-empty");
-      line.append(shopToken);
+      target.append(
+        and,
+        removable([text("only at "), shopToken], () => {
+          clause.shop = { present: false, shop: undefined };
+          notify();
+        }),
+      );
+    }
+    if (index > 0) {
+      line.append(
+        removable(Array.from(target.childNodes), () => {
+          editor.draft.clauses.splice(index, 1);
+          notify();
+        }),
+      );
     }
     if (!clause.amount.present && !clause.shop.present && many) {
       // An empty clause is only shown while the owner is mid-way through
@@ -319,7 +368,6 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
     editor.draft.clauses.forEach((clause, index) => drawClause(clause, index, editor.draft.clauses.length > 1));
     if (editor.draft.minutes.present) {
       const minutes = editor.draft.minutes.minutes;
-      line.append(text(" for the next "));
       const minutesToken = token(
         "minutes",
         minutes === undefined ? "___" : String(minutes),
@@ -340,7 +388,16 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
         },
       );
       if (minutes === undefined) minutesToken.classList.add("token-empty");
-      line.append(minutesToken, text(" minutes"));
+      const forWord = document.createElement("span");
+      forWord.className = "hint-word";
+      forWord.textContent = " for ";
+      line.append(
+        forWord,
+        removable([text("the next "), minutesToken, text(" minutes")], () => {
+          editor.draft.minutes = { present: false, minutes: undefined };
+          notify();
+        }),
+      );
     }
     line.append(text("."));
 

@@ -134,7 +134,7 @@ function documentPage(row: { id: string; name: string; kind: string; code: strin
       token.className = `token token-${part.kind}`;
       token.textContent = part.text;
       token.setAttribute("aria-label", `${part.text}: click to edit this document`);
-      token.addEventListener("click", () => openInEditor(row));
+      token.addEventListener("click", () => openInEditor(row, inner));
       sentence.append(token);
     }
   }
@@ -145,25 +145,48 @@ function documentPage(row: { id: string; name: string; kind: string; code: strin
     code.textContent = row.code;
     inner.append(code);
   }
-  inner.append(documentActions(row));
+  inner.append(documentActions(row, inner));
   page.append(inner);
   return page;
 }
 
 /**
- * Open a saved document in the sentence editor and move to the editor page.
- * The draft keeps the document's id and kind, so saving replaces it.
+ * Edit a saved document in place, on its own page: the page's view is
+ * hidden and a sentence editor takes its place. The draft keeps the
+ * document's id and kind, so saving replaces it; the X closes the editor.
  *
  * @param row - the document to open, by id.
+ * @param inner - the page body the editor opens in.
  */
-function openInEditor(row: { id: string }): void {
+function openInEditor(row: { id: string }, inner: HTMLElement): void {
   if (savedLibrary === null) return;
   const doc = [savedLibrary.default, ...savedLibrary.customs].find(
     (candidate): candidate is Document => candidate !== null && candidate.id === row.id,
   );
-  if (doc === undefined) return;
-  sentenceEditor.load(doc);
-  goToPage(pages().findIndex((page) => page.id === "editor-page"));
+  if (doc === undefined || inner.querySelector(".inline-editor") !== null) return;
+  // Edit in place: the page's own view steps aside and the editor takes its
+  // place on the same page; saving redraws the deck, the X puts it back.
+  const shown = Array.from(inner.children) as HTMLElement[];
+  for (const child of shown) child.hidden = true;
+  const holder = document.createElement("div");
+  holder.className = "inline-editor";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "btn icon-btn editor-close";
+  close.setAttribute("aria-label", "Stop editing");
+  close.title = "Stop editing";
+  close.textContent = "✕";
+  close.addEventListener("click", () => {
+    holder.remove();
+    close.remove();
+    for (const child of shown) child.hidden = false;
+  });
+  const host = document.createElement("div");
+  holder.append(host);
+  inner.append(close, holder);
+  const editor = mountSentenceEditor(host, { library: () => savedLibrary, save: saveLibrary });
+  editor.load(doc);
+  host.querySelector<HTMLButtonElement>(".token")?.focus();
 }
 
 /**
@@ -175,9 +198,13 @@ function openInEditor(row: { id: string }): void {
  * documents are created or edited).
  *
  * @param row - the document the page shows.
+ * @param inner - the page body, where Edit opens the editor in place.
  * @returns the row of buttons and the confirmation panel.
  */
-function documentActions(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
+function documentActions(
+  row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] },
+  inner: HTMLElement,
+): HTMLElement {
   const actions = document.createElement("div");
   actions.className = "doc-actions";
 
@@ -189,7 +216,7 @@ function documentActions(row: { id: string; name: string; kind: string; code: st
   editButton.innerHTML = EDIT_ICON;
   editButton.setAttribute("aria-label", "Edit");
   editButton.title = "Edit";
-  editButton.addEventListener("click", () => openInEditor(row));
+  editButton.addEventListener("click", () => openInEditor(row, inner));
 
   /** Send the upload and say what happened. */
   async function sendUpload(target: Record<string, unknown>, confirmToken?: string): Promise<void> {
@@ -350,6 +377,10 @@ function updatePageLabel(): void {
   label.textContent = all.length > 0 ? `${index + 1} / ${all.length}` : "";
   document.querySelector<HTMLButtonElement>("#prev-page")!.disabled = index <= 0;
   document.querySelector<HTMLButtonElement>("#next-page")!.disabled = index >= all.length - 1;
+  // No Add button while the new document page is the one in view.
+  const editorPage = document.querySelector<HTMLElement>("#editor-page")!;
+  document.querySelector<HTMLButtonElement>("#add-document")!.hidden =
+    editorPage.hidden || all[index] === editorPage;
 }
 
 /** Show the sign-in page and clear the status line. */
@@ -745,10 +776,14 @@ document.querySelector<HTMLButtonElement>("#pair-button")!.addEventListener("cli
     });
 });
 
-const sentenceEditor = mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
-  library: () => savedLibrary,
-  changed: preview,
-  save: async (library) => {
+/**
+ * Save the library and redraw the deck from the server.
+ *
+ * @param library - the library to save.
+ * @returns an error message, or `undefined` when it saved (or the session
+ *   ended and the sign-in page is shown).
+ */
+async function saveLibrary(library: LibraryType): Promise<string | undefined> {
     const response = await fetch("/admin/library", {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -764,7 +799,12 @@ const sentenceEditor = mountSentenceEditor(document.querySelector<HTMLElement>("
     }
     const body = (await response.json().catch(() => ({}))) as { detail?: string; error?: string };
     return body.detail ?? body.error ?? `The server answered ${response.status}.`;
-  },
+}
+
+mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
+  library: () => savedLibrary,
+  changed: preview,
+  save: saveLibrary,
 });
 
 document.querySelector<HTMLFormElement>("#login")!.addEventListener("submit", (event) => {
