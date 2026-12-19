@@ -400,6 +400,78 @@ button:focus-visible,
   margin-top: 1.5rem;
 }
 
+/* Labels and help so every part of the editor says what it is. */
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 1.75rem 0 0.4rem;
+}
+
+.name-row .field-label:first-child {
+  margin-top: 0;
+}
+
+.field-help {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.4rem 0 0;
+}
+
+/* The editor's keywords look like what they are: buttons, tinted with
+   their own colour and outlined, so they never read as plain words. */
+.editor-sheet .sentence-line .token {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 0 0.4rem;
+  margin: 0 0.1rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.editor-sheet .sentence-line .token:hover {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.editor-sheet .sentence-line .token-empty {
+  border-style: dashed;
+}
+
+/* The add words are pill buttons with a plus, set apart from the sentence. */
+.editor-sheet .hint {
+  font-style: normal;
+  font-size: 1rem;
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 0.25rem 0.9rem;
+}
+
+.editor-sheet .hint::before {
+  content: "+ ";
+  color: var(--muted);
+}
+
+.editor-sheet .hint-plus::before {
+  content: "";
+}
+
+.editor-sheet .hint:hover,
+.editor-sheet .hint:focus-visible {
+  border-color: var(--ink);
+  text-decoration: none;
+}
+
+.editor-sheet .hints {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.name-row input.morse {
+  border-bottom: 1px dashed var(--hairline);
+}
+
 /* Text for screen readers only. */
 .visually-hidden {
   position: absolute;
