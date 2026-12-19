@@ -33,6 +33,8 @@ export interface EditorOptions {
    * incomplete, and the document it previews.
    */
   changed?: (library: LibraryType | null, target: PreviewTarget | null) => void;
+  /** Called after a save, with the saved document's id and name. */
+  saved?: (id: string, name: string) => void;
 }
 
 /** The live editor, so tests and the page can drive it. */
@@ -485,8 +487,12 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
       error.hidden = false;
       return;
     }
+    // A new document has no id yet: the id is the name turned into one.
+    const savedId = editor.draft.id ?? idFromName(editor.draft.name);
+    const savedName = editor.draft.name;
     void options.save(built.library).then((message) => {
       if (message === undefined) {
+        options.saved?.(savedId, savedName);
         editor.draft = newDraft();
         nameInput.value = "";
         codeInput.value = "";

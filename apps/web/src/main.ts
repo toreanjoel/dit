@@ -143,6 +143,7 @@ const deck = document.querySelector<HTMLElement>("#deck")!;
 function documentPage(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
   const page = document.createElement("section");
   page.className = "page page-doc";
+  page.dataset.documentId = row.id;
   const inner = document.createElement("div");
   inner.className = "page-inner doc-page";
   const kind = document.createElement("p");
@@ -450,6 +451,22 @@ function pages(): HTMLElement[] {
 /** The index of the page in view. */
 function currentIndex(): number {
   return Math.round(deck.scrollLeft / deck.clientWidth);
+}
+
+/**
+ * Show that a document was saved and show it: the status line says so, the
+ * deck moves to that document's own page, and the page label follows.
+ *
+ * @param id - the saved document's id.
+ * @param name - the name it was saved under.
+ */
+function showSaved(id: string, name: string): void {
+  const status = document.querySelector<HTMLElement>("#status")!;
+  status.textContent = `Saved ${name}.`;
+  const all = pages();
+  const index = all.findIndex((page) => page.dataset.documentId === id);
+  if (index >= 0) goToPage(index);
+  updatePageLabel();
 }
 
 /** Move to a page of the deck. */
@@ -895,6 +912,7 @@ mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
   library: () => savedLibrary,
   changed: preview,
   save: saveLibrary,
+  saved: showSaved,
 });
 
 document.querySelector<HTMLFormElement>("#login")!.addEventListener("submit", (event) => {
