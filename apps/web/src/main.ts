@@ -38,6 +38,40 @@ const UPLOAD_ICON = icon('<path d="M8 11V2.5M4.5 6L8 2.5 11.5 6M2.5 13.5h11"/>')
 /** Remove the code from the card. */
 const REMOVE_ICON = icon('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>');
 
+/**
+ * Show that an upload is under way and how it ended: the button spins and
+ * is disabled, a small notice at the top says what is happening, then turns
+ * green on success or red on a problem, using the status line's words.
+ *
+ * @param button - the icon button that started it.
+ * @param busyText - what the notice says while it runs.
+ * @param run - the upload; it writes its outcome to the status line.
+ * @returns a promise that settles when the upload has ended.
+ */
+async function withProgress(button: HTMLButtonElement, busyText: string, run: () => Promise<void>): Promise<void> {
+  const notice = document.querySelector<HTMLElement>("#upload-notice")!;
+  const status = document.querySelector<HTMLElement>("#status")!;
+  window.clearTimeout(Number(notice.dataset.timer ?? 0));
+  notice.className = "upload-notice busy";
+  notice.textContent = busyText;
+  notice.hidden = false;
+  button.classList.add("busy");
+  button.disabled = true;
+  try {
+    await run();
+  } catch {
+    status.textContent = "The server could not be reached.";
+  } finally {
+    button.classList.remove("busy");
+    button.disabled = false;
+  }
+  const text = status.textContent ?? "";
+  const ok = text === "Uploaded to the card.";
+  notice.className = `upload-notice ${ok ? "ok" : "failed"}`;
+  notice.textContent = ok ? `✓ ${text}` : `✕ ${text}`;
+  notice.dataset.timer = String(window.setTimeout(() => (notice.hidden = true), ok ? 3500 : 7000));
+}
+
 /** Where the chosen theme is remembered between visits. */
 const THEME_KEY = "dit-theme";
 
@@ -300,7 +334,7 @@ function documentActions(
     confirmPanel.close();
     const target: Record<string, unknown> =
       row.kind === "default" ? { kind: "default" } : { kind: "custom", id: row.id };
-    void sendUpload(target);
+    void withProgress(uploadButton, "Uploading to the card…", () => sendUpload(target));
   });
   confirmNo.addEventListener("click", () => {
     confirmPanel.close();
@@ -327,7 +361,7 @@ function documentActions(
       armed = false;
       removeButton.classList.remove("armed");
       removeButton.setAttribute("aria-label", "Remove code");
-      void sendUpload({ kind: "open" });
+      void withProgress(removeButton, "Removing the code…", () => sendUpload({ kind: "open" }));
     });
     actions.append(removeButton);
   }
