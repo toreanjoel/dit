@@ -64,6 +64,19 @@ importers:
         specifier: 7.6.13
         version: 7.6.13
 
+  apps/web:
+    dependencies:
+      '@dit/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
+    devDependencies:
+      typescript:
+        specifier: ^5.5.0
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.0
+        version: 5.4.21(@types/node@22.20.8)
+
   packages/compiler:
     dependencies:
       '@dit/schema':

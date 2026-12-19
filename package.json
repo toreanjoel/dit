@@ -18,7 +18,7 @@
     "validate:v4": "tsx scripts/validate/v4-readback.ts",
     "validate:v5": "tsx scripts/validate/v5-timing.ts",
     "validate:v6": "tsx scripts/validate/v6-rate-limit.ts",
-    "typecheck": "tsc -p tsconfig.base.json --noEmit",
+    "typecheck": "tsc -p tsconfig.base.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
     "build": "echo \"build: not wired yet\" && exit 0",
     "dev": "echo \"dev: not wired yet\" && exit 0",
     "set-password": "tsx scripts/set-password.ts",

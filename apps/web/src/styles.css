@@ -1,0 +1,81 @@
+/* The documents page. Colours and fonts come from design/tokens.json, set as
+   CSS custom properties in main.ts. */
+
+:root {
+  --paper: #f6f3ee;
+  --ink: #1c1b19;
+  --muted: #6d6960;
+  --hairline: #cec7bc;
+  --code-surface: #eeEAE3;
+  --font-title: "Fraunces", serif;
+  --font-prose: "Fraunces", serif;
+  --font-mono: "DM Mono", monospace;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-prose);
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+}
+
+h1 {
+  font-family: var(--font-title);
+  font-size: 2.5rem;
+  margin: 0 0 0.5rem;
+}
+
+.status {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 1rem;
+}
+
+.documents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.document {
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.document h2 {
+  display: inline;
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.kind {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  margin-left: 0.75rem;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  background: var(--code-surface);
+  border-radius: 4px;
+  padding: 0.1rem 0.45rem;
+  margin-left: 0.75rem;
+}
+
+.sentence {
+  margin: 0.5rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
