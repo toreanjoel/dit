@@ -196,6 +196,156 @@ h1 {
   margin: 0.5rem 0;
 }
 
+/* The sentence itself (SPEC section 8): one line of text with tokens in it. */
+.name-row {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.name-row input {
+  font-family: var(--font-prose);
+  font-size: 1.1rem;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--ink);
+  padding: 0.25rem 0;
+}
+
+.name-row input.morse {
+  font-family: var(--font-mono);
+  color: var(--morse);
+  width: 9rem;
+}
+
+.sentence-line {
+  font-size: 1.4rem;
+  line-height: 2.2;
+  margin: 0.5rem 0;
+}
+
+.token {
+  font: inherit;
+  border: none;
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  cursor: pointer;
+  background: transparent;
+}
+
+.token:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+.token-money {
+  font-family: var(--font-mono);
+  color: var(--money);
+}
+
+.token-comparison {
+  color: var(--muted);
+  text-decoration: underline dotted;
+}
+
+.token-shop {
+  color: var(--category);
+}
+
+.token-minutes {
+  font-family: var(--font-mono);
+  color: var(--time);
+}
+
+.token-input {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  width: 6rem;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.shop-list {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+
+.hints {
+  display: flex;
+  gap: 1rem;
+  margin: 0.5rem 0;
+}
+
+.hint {
+  font-family: var(--font-prose);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.hint:hover,
+.hint:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+#typed-word {
+  font-family: var(--font-prose);
+  font-style: italic;
+  font-size: 1rem;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--muted);
+}
+
+.preview-panel {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--hairline);
+  padding-top: 1.5rem;
+}
+
+.sample-results {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.sample-results .approved {
+  color: var(--money);
+}
+
+.sample-results .declined {
+  color: var(--decline, #b3463f);
+}
+
+.code-view {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background: var(--code-surface);
+  border-radius: 4px;
+  padding: 1rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.hint-line {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
 .sentence {
   margin: 0.5rem 0 0;
   font-size: 1.1rem;

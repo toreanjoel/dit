@@ -1,7 +1,7 @@
 import tokens from "../../../design/tokens.json";
 import type { Library as LibraryType } from "@dit/schema";
 import { toPage, type LibraryResponse } from "./documents.js";
-import { mountEditor } from "./editor-ui.js";
+import { mountSentenceEditor } from "./sentence-editor.js";
 import "./styles.css";
 
 /**
@@ -18,6 +18,10 @@ function applyTokens(): void {
   root.setProperty("--muted", paper.muted);
   root.setProperty("--hairline", paper.hairline);
   root.setProperty("--code-surface", paper["code-surface"]);
+  root.setProperty("--money", paper.money);
+  root.setProperty("--category", paper.category);
+  root.setProperty("--time", paper.time);
+  root.setProperty("--morse", paper.morse);
   root.setProperty("--font-title", `"${tokens.type.title.family}", serif`);
   root.setProperty("--font-prose", `"${tokens.type.prose.family}", serif`);
   root.setProperty("--font-mono", `"${tokens.type.code.family}", monospace`);
@@ -125,9 +129,76 @@ function signIn(password: string): Promise<void> {
     .then(() => undefined);
 }
 
+/** The last preview the server sent, and the timer that debounces edits. */
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Send the draft to `POST /admin/preview` after a short pause and show the
+ * sample results and the code (SPEC section 8).
+ *
+ * @param library - the library the draft would make, or `null` when incomplete.
+ * @param documentId - the id the draft document would have.
+ */
+function preview(library: LibraryType | null, documentId: string | null): void {
+  if (previewTimer !== undefined) clearTimeout(previewTimer);
+  const panel = document.querySelector<HTMLElement>("#preview-panel")!;
+  const status = document.querySelector<HTMLElement>("#preview-status")!;
+  if (library === null || documentId === null) {
+    panel.hidden = false;
+    status.textContent = "The sentence is not complete yet.";
+    return;
+  }
+  previewTimer = setTimeout(() => {
+    void fetch("/admin/preview", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ library, target: { kind: "custom", id: documentId } }),
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          const body = (await response.json().catch(() => ({}))) as { detail?: string };
+          status.textContent = body.detail ?? `The server answered ${response.status}.`;
+          return;
+        }
+        const body = (await response.json()) as {
+          code: string;
+          results: { cents: number; mcc: number; approved: boolean }[];
+        };
+        panel.hidden = false;
+        status.textContent = "Unsaved changes — preview only, nothing saved.";
+        const list = document.querySelector<HTMLElement>("#sample-results")!;
+        list.replaceChildren(
+          ...body.results.map((result) => {
+            const item = document.createElement("li");
+            item.textContent = `R${result.cents / 100}: ${result.approved ? "approved" : "declined"}`;
+            item.className = result.approved ? "approved" : "declined";
+            return item;
+          }),
+        );
+        document.querySelector<HTMLElement>("#code-view")!.textContent = body.code;
+      })
+      .catch(() => {
+        status.textContent = "The preview could not reach the server.";
+      });
+  }, 300);
+}
+
+/** Toggle the card program view with Ctrl+/ or Cmd+/ (SPEC section 8). */
+function toggleCodeView(): void {
+  const view = document.querySelector<HTMLElement>("#code-view")!;
+  view.hidden = !view.hidden;
+}
+
 applyTokens();
-mountEditor(document.querySelector<HTMLElement>("#editor")!, {
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "/") {
+    event.preventDefault();
+    toggleCodeView();
+  }
+});
+mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
   library: () => savedLibrary,
+  changed: preview,
   save: async (library) => {
     const response = await fetch("/admin/library", {
       method: "PUT",
