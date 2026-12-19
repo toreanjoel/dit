@@ -144,6 +144,28 @@ small margin is enough when writing end times.
 difference" is answered by this run (2533 ms); repeating on a real purchase
 remains open.
 
+## Check V6: rate limits and token lifetime on repeated uploads
+
+**Date:** 2026-12-19, real card, run by the author with `pnpm validate:v6`.
+
+**Code or steps used:**
+`pnpm validate:v6` — the same default document plus the same compiled code is
+saved, published and read back ten times, one upload per minute.
+
+**Result:**
+All ten uploads succeeded. No rate limit, quota error or refusal was returned,
+and no upload failed. The run took 9.9 minutes
+(2026-12-19T18:30:13Z to 2026-12-19T18:40:03Z).
+
+**What it means for the build:**
+One upload per minute is safe against the live API, and nothing was throttled.
+The token stays valid across the run, so there is no need to refresh it between
+uploads within a few minutes.
+
+**Still to do:** the true rate limit is unknown — ten per ten minutes caused no
+refusal, so the limit, if any, is higher. Not tested: a burst of back-to-back
+uploads, and token lifetime over hours.
+
 ## Things that went wrong, and why
 
 - **First expiry test declined straight away.** The end time was left at the
