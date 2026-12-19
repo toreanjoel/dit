@@ -900,3 +900,61 @@ body {
   text-align: center;
   margin: 0 0 0.5rem;
 }
+
+/* The upload notice at the top: a spinner while it runs, then green or red. */
+.upload-notice {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+.upload-notice.busy::before {
+  content: "";
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--hairline);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.upload-notice.ok {
+  color: var(--money);
+  border-color: var(--money);
+}
+
+.upload-notice.failed {
+  color: var(--decline);
+  border-color: var(--decline);
+}
+
+/* The icon button that started an upload pulses while it runs. */
+.icon-btn.busy {
+  opacity: 1 !important;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
