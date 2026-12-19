@@ -24,6 +24,20 @@ import "./styles.css";
 /** The theme the page shows: the paper (light) or the night (dark) one. */
 type Theme = "paper" | "night";
 
+/** Small line icons for the icon buttons, drawn in the text colour. */
+const icon = (path: string): string =>
+  `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+/** The sun: switch to the paper theme. */
+const SUN_ICON = icon('<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/>');
+/** The moon: switch to the night theme. */
+const MOON_ICON = icon('<path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/>');
+/** Edit a document. */
+const EDIT_ICON = icon('<path d="M10.5 2.5l3 3L6 13H3v-3z"/>');
+/** Upload to the card. */
+const UPLOAD_ICON = icon('<path d="M8 11V2.5M4.5 6L8 2.5 11.5 6M2.5 13.5h11"/>');
+/** Remove the code from the card. */
+const REMOVE_ICON = icon('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>');
+
 /** Where the chosen theme is remembered between visits. */
 const THEME_KEY = "dit-theme";
 
@@ -65,10 +79,13 @@ function applyTokens(theme: Theme): void {
 function setTheme(theme: Theme): void {
   localStorage.setItem(THEME_KEY, theme);
   applyTokens(theme);
-  for (const name of ["paper", "night"] as const) {
-    document
-      .querySelector<HTMLButtonElement>(`#theme-${name}`)!
-      .setAttribute("aria-pressed", String(theme === name));
+  {
+    // The toggle shows the theme it switches to: a sun at night, a moon on paper.
+    const toggle = document.querySelector<HTMLButtonElement>("#theme-toggle")!;
+    const next = theme === "night" ? "Paper (light) theme" : "Night (dark) theme";
+    toggle.setAttribute("aria-label", `Switch to the ${next}`);
+    toggle.title = `Switch to the ${next}`;
+    toggle.innerHTML = theme === "night" ? SUN_ICON : MOON_ICON;
   }
 }
 
@@ -168,8 +185,10 @@ function documentActions(row: { id: string; name: string; kind: string; code: st
 
   const editButton = document.createElement("button");
   editButton.type = "button";
-  editButton.className = "btn";
-  editButton.textContent = "Edit";
+  editButton.className = "btn icon-btn";
+  editButton.innerHTML = EDIT_ICON;
+  editButton.setAttribute("aria-label", "Edit");
+  editButton.title = "Edit";
   editButton.addEventListener("click", () => openInEditor(row));
 
   /** Send the upload and say what happened. */
@@ -205,8 +224,10 @@ function documentActions(row: { id: string; name: string; kind: string; code: st
 
   const uploadButton = document.createElement("button");
   uploadButton.type = "button";
-  uploadButton.className = "btn";
-  uploadButton.textContent = "Upload";
+  uploadButton.className = "btn icon-btn";
+  uploadButton.innerHTML = UPLOAD_ICON;
+  uploadButton.setAttribute("aria-label", "Upload");
+  uploadButton.title = "Upload";
   const confirmPanel = document.createElement("div");
   confirmPanel.className = "confirm-panel";
   confirmPanel.hidden = true;
@@ -237,28 +258,35 @@ function documentActions(row: { id: string; name: string; kind: string; code: st
   confirmNo.addEventListener("click", () => {
     confirmPanel.hidden = true;
   });
-  actions.append(editButton, uploadButton, confirmPanel);
+  actions.append(editButton, uploadButton);
 
   if (row.kind === "default") {
     const removeButton = document.createElement("button");
     removeButton.type = "button";
-    removeButton.className = "btn danger";
-    removeButton.textContent = "Remove code";
+    removeButton.className = "btn icon-btn danger";
+    removeButton.innerHTML = REMOVE_ICON;
+    removeButton.setAttribute("aria-label", "Remove code");
+    removeButton.title = "Remove code";
     let armed = false;
     removeButton.addEventListener("click", () => {
       if (!armed) {
         // Two steps; the second states that the card will allow everything.
         armed = true;
-        removeButton.textContent = "Click again — the card will allow everything";
+        removeButton.classList.add("armed");
+        removeButton.setAttribute("aria-label", "Click again to remove: the card will allow everything");
+        status.textContent = "Click the bin again: the card will allow everything.";
         return;
       }
       armed = false;
-      removeButton.textContent = "Remove code";
+      removeButton.classList.remove("armed");
+      removeButton.setAttribute("aria-label", "Remove code");
       void sendUpload({ kind: "open" });
     });
     actions.append(removeButton);
   }
-  return actions;
+  const wrap = document.createElement("div");
+  wrap.append(actions, confirmPanel);
+  return wrap;
 }
 
 /** Draw the saved documents as pages, before the editor page. */
@@ -443,7 +471,8 @@ function preview(library: LibraryType | null, target: PreviewTarget | null): voi
   }, 300);
 }
 
-setTheme(localStorage.getItem(THEME_KEY) === "night" ? "night" : "paper");
+// Night is the default; paper only when the owner picked it.
+setTheme(localStorage.getItem(THEME_KEY) === "paper" ? "paper" : "night");
 
 /** The starter the owner has chosen on the setup page, if any. */
 let setupStarter: Starter | null = null;
@@ -689,11 +718,8 @@ document.querySelector<HTMLButtonElement>("#settings-button")!.addEventListener(
 document.querySelector<HTMLButtonElement>("#settings-close")!.addEventListener("click", () => {
   settingsDialog.close();
 });
-document.querySelector<HTMLButtonElement>("#theme-paper")!.addEventListener("click", () => {
-  setTheme("paper");
-});
-document.querySelector<HTMLButtonElement>("#theme-night")!.addEventListener("click", () => {
-  setTheme("night");
+document.querySelector<HTMLButtonElement>("#theme-toggle")!.addEventListener("click", () => {
+  setTheme(localStorage.getItem(THEME_KEY) === "paper" ? "night" : "paper");
 });
 settingsDialog.addEventListener("click", (event) => {
   // Clicking the dimmed area around the window closes it.

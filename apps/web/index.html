@@ -64,13 +64,6 @@
           <button class="btn icon-btn" id="settings-close" type="button" aria-label="Close settings">✕</button>
         </div>
         <section class="settings-section">
-          <h3 class="settings-heading">Theme</h3>
-          <div class="theme-row">
-            <button class="btn" id="theme-paper" type="button" aria-pressed="true">Paper</button>
-            <button class="btn" id="theme-night" type="button" aria-pressed="false">Night</button>
-          </div>
-        </section>
-        <section class="settings-section">
           <h3 class="settings-heading">Devices</h3>
           <ul id="device-list" class="device-list"></ul>
           <button class="btn" id="pair-button" type="button">Pair a device</button>
@@ -81,6 +74,8 @@
           <ul id="audit-list" class="audit-list"></ul>
         </section>
       </dialog>
+
+      <button class="btn icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme"></button>
 
       <nav id="deck-nav" class="deck-nav" hidden>
         <div class="nav-row">
