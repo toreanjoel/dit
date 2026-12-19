@@ -4,6 +4,8 @@ import { readConfig, type Config } from "./config.js";
 import { openDatabase } from "./db.js";
 import { readLibrary, saveLibrary, LibraryRejected } from "./library.js";
 import { login, logout, tokenFromCookie, isValidSession } from "./auth.js";
+import { registerDeviceRoutes } from "./device-routes.js";
+import { createCardApi, type CardApi } from "@dit/investec";
 
 /** Everything a running server exposes, so tests can close it again. */
 export interface Server {
@@ -28,7 +30,10 @@ export interface Server {
  * @returns the server, not yet listening.
  * @throws when the configuration breaks a rule (see `readConfig`).
  */
-export async function createServer(config: Config = readConfig()): Promise<Server> {
+export async function createServer(
+  config: Config = readConfig(),
+  options: { api?: CardApi } = {},
+): Promise<Server> {
   const db = openDatabase(config.dataDir);
   const sessions = new Map<string, number>();
   const app = Fastify({ logger: false });
@@ -36,6 +41,9 @@ export async function createServer(config: Config = readConfig()): Promise<Serve
   app.addHook("onClose", async () => {
     db.close();
   });
+
+  const api = options.api ?? (await createCardApi(config.mode));
+  registerDeviceRoutes(app, { db, api, now: () => Date.now(), statusCache: new Map() });
 
   app.get("/admin/library", async (request, reply) => {
     if (!isValidSession(sessions, tokenFromCookie(request.headers.cookie))) {
