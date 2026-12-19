@@ -25,6 +25,11 @@ body {
   font-family: var(--font-prose);
 }
 
+/* The hidden attribute must win over the display rules below. */
+[hidden] {
+  display: none !important;
+}
+
 /* One button look for every button on the page (task 14: consistent). */
 .btn,
 button {
@@ -169,8 +174,22 @@ button:focus-visible,
   color: var(--muted);
 }
 
-/* The sign-in page. */
+/* The sign-in page: the wordmark from design/Brand, centred above the form. */
+.login-page-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.wordmark {
+  width: min(16rem, 70%);
+  height: auto;
+  margin-bottom: 2rem;
+}
+
 .login {
+  width: min(20rem, 100%);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

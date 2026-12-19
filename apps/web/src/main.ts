@@ -1,4 +1,5 @@
 import tokens from "../../../design/tokens.json";
+import wordmarkUrl from "../../../design/Brand/Wordmark-on-Paper.svg";
 import type { Library as LibraryType } from "@dit/schema";
 import { toPage, type LibraryResponse } from "./documents.js";
 import { mountSentenceEditor } from "./sentence-editor.js";
@@ -234,6 +235,7 @@ function preview(library: LibraryType | null, documentId: string | null): void {
 }
 
 applyTokens();
+document.querySelector<HTMLImageElement>("#wordmark")!.src = wordmarkUrl;
 mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
   library: () => savedLibrary,
   changed: preview,
