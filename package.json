@@ -15,12 +15,17 @@
     "validate": "tsx scripts/validate/index.ts",
     "validate:v1": "tsx scripts/validate/v1-authorization.ts",
     "validate:v2": "tsx scripts/validate/v2-clock.ts",
+    "validate:v4": "tsx scripts/validate/v4-readback.ts",
+    "validate:v5": "tsx scripts/validate/v5-timing.ts",
+    "validate:v6": "tsx scripts/validate/v6-rate-limit.ts",
     "typecheck": "tsc -p tsconfig.base.json --noEmit",
     "build": "echo \"build: not wired yet\" && exit 0",
     "dev": "echo \"dev: not wired yet\" && exit 0"
   },
   "devDependencies": {
+    "@dit/compiler": "workspace:*",
     "@dit/investec": "workspace:*",
+    "@dit/schema": "workspace:*",
     "@eslint/js": "^9.0.0",
     "@types/node": "^22.0.0",
     "eslint": "^9.0.0",

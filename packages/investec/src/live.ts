@@ -2,8 +2,7 @@
 // Tests pass a fake version of the library, so nothing here touches the network
 // unless you hand it a real Client.
 import investecApi from "investec-api";
-import type { CardApi, DitCard } from "./types.js";
-import { notImplemented } from "./types.js";
+import type { CardApi, DitCard, Purchase } from "./types.js";
 
 const { Client } = investecApi;
 
@@ -31,14 +30,75 @@ export interface RawCard {
   EmbossedName: string;
 }
 
-/** The part of the library's Client that Dit uses today. */
+/**
+ * A saved or published program, as the library returns it. Dit keeps only
+ * the id and the code text.
+ */
+export interface RawCardCode {
+  /** The id of the saved program, needed to publish it. */
+  codeId: string;
+  /** The program text. */
+  code: string;
+}
+
+/** The purchase fields the library's simulate endpoint takes. */
+export interface RawSimulateInput {
+  /** The program to run the purchase against. */
+  code: string;
+  /** The purchase amount in cents, as a string. */
+  centsAmount: string;
+  /** The currency; Dit only supports ZAR. */
+  currencyCode: string;
+  /** The merchant category code, as a number. */
+  merchantCode: number;
+  /** The merchant's city. */
+  merchantCity: string;
+  /** The country; Dit only supports ZA. */
+  countryCode: string;
+}
+
+/**
+ * The part of the library's Card that Dit uses for writes. The real library
+ * Card satisfies this; tests pass a fake with recorded calls.
+ */
+export interface InvestecCardLike extends RawCard {
+  /**
+   * Save a program without publishing it.
+   *
+   * @param code The program text.
+   * @returns The saved program with its id.
+   */
+  updateSavedCode(code: string): Promise<RawCardCode>;
+  /**
+   * Make a saved program live.
+   *
+   * @param codeId The id returned by updateSavedCode.
+   * @returns The published program.
+   */
+  publishSavedCode(codeId: string, code?: string): Promise<RawCardCode>;
+  /**
+   * Read the program the card is running.
+   *
+   * @returns The published program.
+   */
+  getPublishedCode(): Promise<RawCardCode>;
+  /**
+   * Run one purchase against a program on the simulator.
+   *
+   * @param input The purchase and the program.
+   * @returns The executions the simulator reports.
+   */
+  simulateFunctionExecution(input: RawSimulateInput): Promise<readonly unknown[]>;
+}
+
+/** The part of the library's Client that Dit uses. */
 export interface InvestecClientLike {
   /**
    * Fetch every card on the account.
    *
-   * @returns The raw cards, exactly as the library returns them.
+   * @returns The cards, exactly as the library returns them.
    */
-  getCards(): Promise<RawCard[]>;
+  getCards(): Promise<InvestecCardLike[]>;
 }
 
 /** The environment credentials the live client needs. Base URL is optional. */
@@ -83,13 +143,28 @@ export function toDitCard(raw: RawCard): DitCard {
 }
 
 /**
- * Build a live CardApi around any object with getCards(), real or fake.
- *
- * In task 2 only listCards works. saveCode, publishCode, getPublishedCode
- * and simulate reject with "not implemented until task 6" (SPEC section 15).
+ * Find the card Dit writes to: the first programmable card on the account.
  *
  * @param client The library client, or a fake version of it in tests.
- * @returns A CardApi whose reads go through the client and whose writes throw.
+ * @returns The programmable card, with its write methods.
+ * @throws Error when the account has no programmable card.
+ */
+async function programmableCard(client: InvestecClientLike): Promise<InvestecCardLike> {
+  const cards = await client.getCards();
+  const card = cards.find((candidate) => candidate.IsProgrammable);
+  if (card === undefined) {
+    throw new Error("no programmable card on the account");
+  }
+  return card;
+}
+
+/**
+ * Build a live CardApi around any object with getCards(), real or fake.
+ * The write methods follow the upload sequence in SPEC section 6: save,
+ * publish, read back. The card is chosen as the first programmable one.
+ *
+ * @param client The library client, or a fake version of it in tests.
+ * @returns A CardApi whose calls all go through the client.
  */
 export function createLiveApi(client: InvestecClientLike): CardApi {
   return {
@@ -102,21 +177,56 @@ export function createLiveApi(client: InvestecClientLike): CardApi {
       const cards = await client.getCards();
       return cards.map(toDitCard);
     },
-    /** @throws Error "not implemented until task 6". */
-    async saveCode(): Promise<void> {
-      throw notImplemented("saveCode");
+    /**
+     * Save a program without publishing it.
+     *
+     * @param code The card program to save.
+     * @returns The id of the saved program.
+     */
+    async saveCode(code: string): Promise<string> {
+      const card = await programmableCard(client);
+      const saved = await card.updateSavedCode(code);
+      return saved.codeId;
     },
-    /** @throws Error "not implemented until task 6". */
-    async publishCode(): Promise<void> {
-      throw notImplemented("publishCode");
+    /**
+     * Publish a saved program so the card runs it.
+     *
+     * @param codeId The id returned by saveCode.
+     */
+    async publishCode(codeId: string): Promise<void> {
+      const card = await programmableCard(client);
+      await card.publishSavedCode(codeId);
     },
-    /** @throws Error "not implemented until task 6". */
+    /**
+     * Read back the program the card is running.
+     *
+     * @returns The published program as one string, or empty when nothing
+     *          is published yet.
+     */
     async getPublishedCode(): Promise<readonly string[]> {
-      throw notImplemented("getPublishedCode");
+      const card = await programmableCard(client);
+      const published = await card.getPublishedCode();
+      return published.code ? [published.code] : [];
     },
-    /** @throws Error "not implemented until task 6". */
-    async simulate(): Promise<readonly Record<string, unknown>[]> {
-      throw notImplemented("simulate");
+    /**
+     * Run a purchase against a program on Investec's simulator.
+     *
+     * @param code The program to test; it is not published by this call.
+     * @param purchase The purchase to simulate.
+     * @returns The executions the simulator reports for the run.
+     */
+    async simulate(code: string, purchase: Purchase): Promise<readonly Record<string, unknown>[]> {
+      const card = await programmableCard(client);
+      const executions = await card.simulateFunctionExecution({
+        code,
+        centsAmount: String(purchase.amountCents),
+        currencyCode: "zar",
+        merchantCode: Number(purchase.merchantCategoryCode),
+        // The simulator needs a city and a country; Dit only trades in ZAR.
+        merchantCity: "Cape Town",
+        countryCode: "ZA",
+      });
+      return executions as readonly Record<string, unknown>[];
     },
   };
 }

@@ -3,7 +3,7 @@
  *
  * Two implementations exist: live.ts (the real API, via the investec-api
  * library) and mock.ts (no network). createCardApi(mode) in index.ts picks one.
- * Only listCards works in task 2; the other four are filled in for task 6.
+ * All five methods work from task 6 on.
  */
 
 /** A card as Dit sees it. Every account field is dropped before it gets here. */
@@ -35,49 +35,39 @@ export interface Purchase {
 export interface CardApi {
   /**
    * List the cards on the account, with numbers masked and account fields
-   * dropped. The only method that works in task 2.
+   * dropped.
    *
    * @returns One entry per card, in the order Investec returns them.
    */
   listCards(): Promise<readonly DitCard[]>;
   /**
-   * Save a card program without publishing it. Filled in for task 6.
+   * Save a card program without publishing it (SPEC section 6, step 2).
    *
    * @param code The card program to save.
-   * @throws Error "not implemented until task 6" for now.
+   * @returns The id of the saved program, needed to publish it.
    */
-  saveCode(code: string): Promise<void>;
+  saveCode(code: string): Promise<string>;
   /**
-   * Publish a saved program so the card runs it. Filled in for task 6.
+   * Publish a saved program so the card runs it (SPEC section 6, step 3).
    *
-   * @param codeId The id of a saved program.
-   * @throws Error "not implemented until task 6" for now.
+   * @param codeId The id returned by saveCode.
    */
   publishCode(codeId: string): Promise<void>;
   /**
-   * Read back the program the card is running, to check an upload. Filled
-   * in for task 6.
+   * Read back the program the card is running, to check an upload
+   * (SPEC section 6, step 4).
    *
-   * @throws Error "not implemented until task 6" for now.
+   * @returns The published program as one string, or an empty list when the
+   *          card has nothing published yet.
    */
   getPublishedCode(): Promise<readonly string[]>;
   /**
-   * Run a purchase against a program on Investec's simulator. Filled in for
-   * task 6.
+   * Run a purchase against a program on Investec's simulator
+   * (SPEC section 6, "Other calls").
    *
-   * @param code The program to test.
+   * @param code The program to test; it is not published by this call.
    * @param purchase The purchase to simulate.
-   * @throws Error "not implemented until task 6" for now.
+   * @returns The executions the simulator reports for the run.
    */
   simulate(code: string, purchase: Purchase): Promise<readonly Record<string, unknown>[]>;
-}
-
-/**
- * The error every unfinished CardApi method throws until task 6.
- *
- * @param method The method's name, so the message says which one refused.
- * @returns An Error whose message contains "not implemented until task 6".
- */
-export function notImplemented(method: string): Error {
-  return new Error(`${method} is not implemented until task 6`);
 }

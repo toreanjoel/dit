@@ -2,11 +2,18 @@
 // so the rest of Dit cannot tell which one it is holding.
 import { describe, expect, it } from "vitest";
 import cardsFixture from "./fixtures/cards.json" with { type: "json" };
-import { createLiveApi, type RawCard } from "../src/live.js";
+import { createLiveApi, type InvestecCardLike } from "../src/live.js";
 import { createMockApi } from "../src/mock.js";
 
-function fakeLibraryClient(): { getCards(): Promise<RawCard[]> } {
-  return { async getCards() { return cardsFixture.data.cards; } };
+function fakeLibraryClient(): { getCards(): Promise<InvestecCardLike[]> } {
+  const cards = cardsFixture.data.cards.map((card) => ({
+    ...card,
+    async updateSavedCode(code: string) { return { codeId: "id", code }; },
+    async publishSavedCode(codeId: string) { return { codeId, code: "" }; },
+    async getPublishedCode() { return { codeId: "id", code: "" }; },
+    async simulateFunctionExecution() { return []; },
+  }));
+  return { async getCards() { return cards; } };
 }
 
 describe("mock and live return the same shape", () => {
