@@ -1,8 +1,9 @@
 import tokens from "../../../design/tokens.json";
-import wordmarkUrl from "../../../design/Brand/Wordmark-on-Paper.svg";
-import type { Library as LibraryType } from "@dit/schema";
+import wordmarkPaperUrl from "../../../design/Brand/Wordmark-on-Paper.svg";
+import wordmarkNightUrl from "../../../design/Brand/Wordmark-on-Night.svg";
+import type { Document, Library as LibraryType } from "@dit/schema";
 import { toPage, type LibraryResponse } from "./documents.js";
-import { mountSentenceEditor } from "./sentence-editor.js";
+import { mountSentenceEditor, type PreviewTarget } from "./sentence-editor.js";
 import {
   amountFromInput,
   sampleLine,
@@ -20,22 +21,55 @@ import "./styles.css";
  * right; every button on the page shares one look.
  */
 
-/** Apply the design tokens (design/tokens.json) as CSS custom properties. */
-function applyTokens(): void {
-  const paper = tokens.colour.paper;
+/** The theme the page shows: the paper (light) or the night (dark) one. */
+type Theme = "paper" | "night";
+
+/** Where the chosen theme is remembered between visits. */
+const THEME_KEY = "dit-theme";
+
+/**
+ * Apply the design tokens (design/tokens.json) as CSS custom properties,
+ * for the paper or the night palette (SPEC section 8: the two themes).
+ *
+ * @param theme - the theme to apply.
+ */
+function applyTokens(theme: Theme): void {
+  const colours = tokens.colour[theme];
   const root = document.documentElement.style;
-  root.setProperty("--paper", paper.paper);
-  root.setProperty("--ink", paper.ink);
-  root.setProperty("--muted", paper.muted);
-  root.setProperty("--hairline", paper.hairline);
-  root.setProperty("--code-surface", paper["code-surface"]);
-  root.setProperty("--money", paper.money);
-  root.setProperty("--category", paper.category);
-  root.setProperty("--time", paper.time);
-  root.setProperty("--morse", paper.morse);
+  root.setProperty("--paper", colours.paper);
+  root.setProperty("--ink", colours.ink);
+  root.setProperty("--muted", colours.muted);
+  root.setProperty("--secondary", colours.secondary);
+  root.setProperty("--hairline", colours.hairline);
+  root.setProperty("--code-surface", colours["code-surface"]);
+  root.setProperty("--money", colours.money);
+  root.setProperty("--category", colours.category);
+  root.setProperty("--time", colours.time);
+  root.setProperty("--morse", colours.morse);
+  root.setProperty("--country", colours.country);
+  root.setProperty("--channel", colours.channel);
+  root.setProperty("--decline", colours.decline);
   root.setProperty("--font-title", `"${tokens.type.title.family}", serif`);
   root.setProperty("--font-prose", `"${tokens.type.prose.family}", serif`);
   root.setProperty("--font-mono", `"${tokens.type.code.family}", monospace`);
+  document.querySelector<HTMLImageElement>("#wordmark")!.src =
+    theme === "night" ? wordmarkNightUrl : wordmarkPaperUrl;
+}
+
+/**
+ * Remember and apply a theme, and mark the chosen button in the settings
+ * window as pressed.
+ *
+ * @param theme - the theme to switch to.
+ */
+function setTheme(theme: Theme): void {
+  localStorage.setItem(THEME_KEY, theme);
+  applyTokens(theme);
+  for (const name of ["paper", "night"] as const) {
+    document
+      .querySelector<HTMLButtonElement>(`#theme-${name}`)!
+      .setAttribute("aria-pressed", String(theme === name));
+  }
 }
 
 /** The library as it is on the server, for the editor to build on. */
@@ -49,9 +83,10 @@ const deck = document.querySelector<HTMLElement>("#deck")!;
  * Morse code, centred both ways (SPEC section 8).
  *
  * @param row - the document as the page shows it.
+ * @param library - the saved library, so the page can offer Edit.
  * @returns the page element.
  */
-function documentPage(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
+function documentPage(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }, library: LibraryType): HTMLElement {
   const page = document.createElement("section");
   page.className = "page page-doc";
   const inner = document.createElement("div");
@@ -83,25 +118,41 @@ function documentPage(row: { id: string; name: string; kind: string; code: strin
     code.textContent = row.code;
     inner.append(code);
   }
-  inner.append(documentActions(row));
+  inner.append(documentActions(row, library));
   page.append(inner);
   return page;
 }
 
 /**
- * The upload and remove actions under a document's sentence (SPEC section
- * 8). Uploading is always its own action and always asks first; removing the
- * code takes two steps, the second stating that the card will allow
- * everything.
+ * The edit, upload and remove actions under a document's sentence (SPEC
+ * section 8). Uploading is always its own action and always asks first;
+ * removing the code takes two steps, the second stating that the card will
+ * allow everything. Edit opens the document in the sentence editor, keeping
+ * its id, so saving replaces it (SPEC section 8: the documents page is where
+ * documents are created or edited).
  *
  * @param row - the document the page shows.
+ * @param library - the saved library, to find the full document to edit.
  * @returns the row of buttons and the confirmation panel.
  */
-function documentActions(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
+function documentActions(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }, library: LibraryType): HTMLElement {
   const actions = document.createElement("div");
   actions.className = "doc-actions";
 
   const status = document.querySelector<HTMLElement>("#status")!;
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.className = "btn";
+  editButton.textContent = "Edit";
+  editButton.addEventListener("click", () => {
+    const doc = [library.default, ...library.customs].find(
+      (candidate): candidate is Document => candidate !== null && candidate.id === row.id,
+    );
+    if (doc === undefined) return;
+    sentenceEditor.load(doc);
+    goToPage(pages().findIndex((page) => page.id === "editor-page"));
+  });
 
   /** Send the upload and say what happened. */
   async function sendUpload(target: Record<string, unknown>, confirmToken?: string): Promise<void> {
@@ -168,7 +219,7 @@ function documentActions(row: { id: string; name: string; kind: string; code: st
   confirmNo.addEventListener("click", () => {
     confirmPanel.hidden = true;
   });
-  actions.append(uploadButton, confirmPanel);
+  actions.append(editButton, uploadButton, confirmPanel);
 
   if (row.kind === "default") {
     const removeButton = document.createElement("button");
@@ -206,8 +257,10 @@ function draw(response: unknown): void {
   status.textContent = page.status.text;
   for (const old of deck.querySelectorAll(".page-doc")) old.remove();
   const editorPage = document.querySelector<HTMLElement>("#editor-page")!;
-  for (const row of page.rows) {
-    deck.insertBefore(documentPage(row), editorPage);
+  if (page.library !== null) {
+    for (const row of page.rows) {
+      deck.insertBefore(documentPage(row, page.library), editorPage);
+    }
   }
   showSetupOrDeck(page.library !== null && page.library.default !== null);
   updatePageLabel();
@@ -328,13 +381,13 @@ let previewTimer: ReturnType<typeof setTimeout> | undefined;
  * sample results and the code (SPEC section 8).
  *
  * @param library - the library the draft would make, or `null` when incomplete.
- * @param documentId - the id the draft document would have.
+ * @param target - the document the draft previews: the default, or one custom.
  */
-function preview(library: LibraryType | null, documentId: string | null): void {
+function preview(library: LibraryType | null, target: PreviewTarget | null): void {
   if (previewTimer !== undefined) clearTimeout(previewTimer);
   const panel = document.querySelector<HTMLElement>("#preview-panel")!;
   const status = document.querySelector<HTMLElement>("#preview-status")!;
-  if (library === null || documentId === null) {
+  if (library === null || target === null) {
     panel.hidden = false;
     status.textContent = "The sentence is not complete yet.";
     return;
@@ -343,7 +396,7 @@ function preview(library: LibraryType | null, documentId: string | null): void {
     void fetch("/admin/preview", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ library, target: { kind: "custom", id: documentId } }),
+      body: JSON.stringify({ library, target }),
     })
       .then(async (response) => {
         if (!response.ok) {
@@ -374,8 +427,7 @@ function preview(library: LibraryType | null, documentId: string | null): void {
   }, 300);
 }
 
-applyTokens();
-document.querySelector<HTMLImageElement>("#wordmark")!.src = wordmarkUrl;
+setTheme(localStorage.getItem(THEME_KEY) === "night" ? "night" : "paper");
 
 /** The starter the owner has chosen on the setup page, if any. */
 let setupStarter: Starter | null = null;
@@ -621,6 +673,12 @@ document.querySelector<HTMLButtonElement>("#settings-button")!.addEventListener(
 document.querySelector<HTMLButtonElement>("#settings-close")!.addEventListener("click", () => {
   settingsDialog.close();
 });
+document.querySelector<HTMLButtonElement>("#theme-paper")!.addEventListener("click", () => {
+  setTheme("paper");
+});
+document.querySelector<HTMLButtonElement>("#theme-night")!.addEventListener("click", () => {
+  setTheme("night");
+});
 settingsDialog.addEventListener("click", (event) => {
   // Clicking the dimmed area around the window closes it.
   if (event.target === settingsDialog) settingsDialog.close();
@@ -645,7 +703,7 @@ document.querySelector<HTMLButtonElement>("#pair-button")!.addEventListener("cli
     });
 });
 
-mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
+const sentenceEditor = mountSentenceEditor(document.querySelector<HTMLElement>("#editor")!, {
   library: () => savedLibrary,
   changed: preview,
   save: async (library) => {

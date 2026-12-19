@@ -1,6 +1,7 @@
-import { SHOP_TYPES, ShopType, type Library as LibraryType } from "@dit/schema";
+import { SHOP_TYPES, ShopType, type Document, type Library as LibraryType } from "@dit/schema";
 import {
   canAdd,
+  documentToDraft,
   draftIntoLibrary,
   idFromName,
   newDraft,
@@ -17,6 +18,9 @@ import {
  * on an added part removes it.
  */
 
+/** Where a draft would be previewed: the default, or one custom document. */
+export type PreviewTarget = { kind: "default" } | { kind: "custom"; id: string };
+
 /** What the editor needs from the page around it. */
 export interface EditorOptions {
   /** The library as it is on the server, or `null` when nothing is saved. */
@@ -25,10 +29,10 @@ export interface EditorOptions {
   save: (library: LibraryType) => Promise<string | undefined>;
   /**
    * Called after every change: the library the draft would make (with the
-   * draft document added), or `null` while the draft is incomplete, and the
-   * id the draft document would have.
+   * draft document added or replaced), or `null` while the draft is
+   * incomplete, and the document it previews.
    */
-  changed?: (library: LibraryType | null, documentId: string | null) => void;
+  changed?: (library: LibraryType | null, target: PreviewTarget | null) => void;
 }
 
 /** The live editor, so tests and the page can drive it. */
@@ -39,6 +43,8 @@ export interface SentenceEditor {
   render: () => void;
   /** The sentence line, for tests. */
   line: HTMLElement;
+  /** Open a saved document for editing; the draft keeps its id and kind. */
+  load: (document: Document) => void;
 }
 
 /** One token's kind, for the class name and the screen reader. */
@@ -96,7 +102,12 @@ function text(value: string): HTMLSpanElement {
  */
 export function mountSentenceEditor(container: HTMLElement, options: EditorOptions): SentenceEditor {
   container.textContent = "";
-  const editor: SentenceEditor = { draft: newDraft(), render: () => undefined, line: container };
+  const editor: SentenceEditor = {
+    draft: newDraft(),
+    render: () => undefined,
+    line: container,
+    load: () => undefined,
+  };
 
   const nameRow = document.createElement("div");
   nameRow.className = "name-row";
@@ -155,7 +166,11 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
     const built = draftIntoLibrary(editor.draft, options.library());
     options.changed?.(
       built.ok ? built.library : null,
-      built.ok ? idFromName(editor.draft.name) : null,
+      built.ok
+        ? editor.draft.kind === "default"
+          ? { kind: "default" }
+          : { kind: "custom", id: editor.draft.id ?? idFromName(editor.draft.name) }
+        : null,
     );
     editor.render();
   }
@@ -378,6 +393,15 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
       }
     });
   });
+
+  /** Open a saved document for editing: the draft keeps its id and kind, so
+   *  saving replaces the saved document instead of adding another. */
+  editor.load = (document: Document): void => {
+    editor.draft = documentToDraft(document);
+    nameInput.value = editor.draft.name;
+    codeInput.value = editor.draft.code;
+    notify();
+  };
 
   editor.render();
   return editor;
