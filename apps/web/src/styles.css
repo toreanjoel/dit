@@ -447,7 +447,7 @@ button:focus-visible,
   color: var(--ink);
   border: 1px solid var(--hairline);
   border-radius: 999px;
-  padding: 0.25rem 0.9rem;
+  padding: 0.35rem 1.1rem;
 }
 
 .editor-sheet .hint::before {
@@ -467,21 +467,61 @@ button:focus-visible,
 
 .editor-sheet .hints {
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 1.25rem;
 }
 
 .name-row input.morse {
   border-bottom: 1px dashed var(--hairline);
-  padding: 0.3rem 0.5rem 0.45rem;
-  margin-top: 1.75rem;
+  padding: 0.2rem 0.5rem 0.4rem;
+  margin-top: 0.25rem;
+  font-size: 1rem;
 }
 
 .sentence-line {
-  margin-top: 1.25rem;
+  margin-top: 1.75rem;
 }
 
 .hints {
-  margin-top: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* An added part of the sentence with its X at the top right. */
+.part {
+  position: relative;
+  padding-right: 0.6rem;
+}
+
+.part-remove {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.35rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.part-remove::before {
+  content: "✕";
+}
+
+.part-remove:hover,
+.part-remove:focus-visible {
+  color: var(--decline);
+  border-color: var(--decline);
+}
+
+/* Editing a saved document in place: the X closes the editor. */
+.editor-close {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
 }
 
 #typed-word {
@@ -764,8 +804,10 @@ body {
   overflow-y: auto;
 }
 
+/* A dark veil in both themes; custom properties do not reach ::backdrop
+   in every browser, so the colour is written out. */
 .settings-dialog::backdrop {
-  background: color-mix(in srgb, var(--ink) 35%, transparent);
+  background: rgba(0, 0, 0, 0.6);
 }
 
 .settings-head {
@@ -814,4 +856,15 @@ body {
 
 .hint-plus {
   font-weight: 700;
+}
+
+/* The small "New" over the editor, like a saved document's kind line. */
+.editor-kind {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  margin: 0 0 0.5rem;
 }
