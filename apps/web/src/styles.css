@@ -286,6 +286,38 @@ button:focus-visible,
   color: var(--time);
 }
 
+/* A token that is in the sentence but not filled in yet: a dashed blank, so
+   the sentence reads like text with the missing words marked (SPEC section
+   8: parts that have not been added are never shown as empty fields). */
+.token-empty {
+  border-bottom: 2px dashed currentColor;
+}
+
+/* The keywords of a saved document's sentence, coloured like the editor's
+   tokens so a saved document and a draft look alike. */
+.part {
+  font: inherit;
+}
+
+.part-money {
+  font-family: var(--font-mono);
+  color: var(--money);
+}
+
+.part-comparison {
+  color: var(--muted);
+  text-decoration: underline dotted;
+}
+
+.part-shop {
+  color: var(--category);
+}
+
+.part-minutes {
+  font-family: var(--font-mono);
+  color: var(--time);
+}
+
 .token-input {
   font-family: var(--font-mono);
   font-size: 1.2rem;
