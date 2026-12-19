@@ -1,7 +1,8 @@
 # apps/web
 
 The documents page: a small Vite + TypeScript app that shows the saved library
-as a read-only list of sentences (task 12). Colours and fonts come from
+as sentences and writes new documents as editable text — tokens in the
+sentence, hint words to grow it (tasks 12–14). Colours and fonts come from
 `design/tokens.json`.
 
 ## Run it
