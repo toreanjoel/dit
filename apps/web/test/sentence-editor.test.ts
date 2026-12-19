@@ -59,10 +59,11 @@ describe("sentence editor", () => {
     mount();
     const line = container.querySelector<HTMLElement>("#sentence-line")!;
     expect(line.textContent).toBe("Allow purchases under R___.");
-    // The amount token is there, and the hint words are offered.
+    // The amount token is there, the hint words are offered, and a plus
+    // opens them as a list to pick from.
     expect(line.querySelector(".token-money")!.textContent).toBe("R___");
     const hints = Array.from(container.querySelectorAll<HTMLElement>(".hint")).map((h) => h.textContent);
-    expect(hints).toEqual(["and", "or", "for"]);
+    expect(hints).toEqual(["and", "or", "for", "+"]);
   });
 
   it("grows the sentence with the hint words and saves it", () => {

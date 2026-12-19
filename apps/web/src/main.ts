@@ -80,13 +80,14 @@ const deck = document.querySelector<HTMLElement>("#deck")!;
 
 /**
  * One saved document as a full-screen page: its kind, name, sentence and
- * Morse code, centred both ways (SPEC section 8).
+ * Morse code, centred both ways (SPEC section 8). The sentence reads as one
+ * line with the keywords as coloured tokens; clicking a token opens the
+ * document in the editor to change it.
  *
  * @param row - the document as the page shows it.
- * @param library - the saved library, so the page can offer Edit.
  * @returns the page element.
  */
-function documentPage(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }, library: LibraryType): HTMLElement {
+function documentPage(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
   const page = document.createElement("section");
   page.className = "page page-doc";
   const inner = document.createElement("div");
@@ -99,16 +100,25 @@ function documentPage(row: { id: string; name: string; kind: string; code: strin
   name.textContent = row.name;
   const sentence = document.createElement("p");
   sentence.className = "doc-sentence";
-  // The keywords are coloured, the same colours the editor's tokens use, so
-  // a saved document and a draft look alike (SPEC section 8).
+  // The keywords are the editor's own tokens — the same colours and the same
+  // click that opens the editor — and "and", "or" and "for" read as the faint
+  // hint words they are (SPEC section 8).
   for (const part of row.parts) {
     if (part.kind === "text") {
       sentence.append(document.createTextNode(part.text));
+    } else if (part.kind === "hint") {
+      const hint = document.createElement("span");
+      hint.className = "hint-word";
+      hint.textContent = part.text;
+      sentence.append(hint);
     } else {
-      const span = document.createElement("span");
-      span.className = `part part-${part.kind}`;
-      span.textContent = part.text;
-      sentence.append(span);
+      const token = document.createElement("button");
+      token.type = "button";
+      token.className = `token token-${part.kind}`;
+      token.textContent = part.text;
+      token.setAttribute("aria-label", `${part.text}: click to edit this document`);
+      token.addEventListener("click", () => openInEditor(row));
+      sentence.append(token);
     }
   }
   inner.append(kind, name, sentence);
@@ -118,9 +128,25 @@ function documentPage(row: { id: string; name: string; kind: string; code: strin
     code.textContent = row.code;
     inner.append(code);
   }
-  inner.append(documentActions(row, library));
+  inner.append(documentActions(row));
   page.append(inner);
   return page;
+}
+
+/**
+ * Open a saved document in the sentence editor and move to the editor page.
+ * The draft keeps the document's id and kind, so saving replaces it.
+ *
+ * @param row - the document to open, by id.
+ */
+function openInEditor(row: { id: string }): void {
+  if (savedLibrary === null) return;
+  const doc = [savedLibrary.default, ...savedLibrary.customs].find(
+    (candidate): candidate is Document => candidate !== null && candidate.id === row.id,
+  );
+  if (doc === undefined) return;
+  sentenceEditor.load(doc);
+  goToPage(pages().findIndex((page) => page.id === "editor-page"));
 }
 
 /**
@@ -132,10 +158,9 @@ function documentPage(row: { id: string; name: string; kind: string; code: strin
  * documents are created or edited).
  *
  * @param row - the document the page shows.
- * @param library - the saved library, to find the full document to edit.
  * @returns the row of buttons and the confirmation panel.
  */
-function documentActions(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }, library: LibraryType): HTMLElement {
+function documentActions(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
   const actions = document.createElement("div");
   actions.className = "doc-actions";
 
@@ -145,14 +170,7 @@ function documentActions(row: { id: string; name: string; kind: string; code: st
   editButton.type = "button";
   editButton.className = "btn";
   editButton.textContent = "Edit";
-  editButton.addEventListener("click", () => {
-    const doc = [library.default, ...library.customs].find(
-      (candidate): candidate is Document => candidate !== null && candidate.id === row.id,
-    );
-    if (doc === undefined) return;
-    sentenceEditor.load(doc);
-    goToPage(pages().findIndex((page) => page.id === "editor-page"));
-  });
+  editButton.addEventListener("click", () => openInEditor(row));
 
   /** Send the upload and say what happened. */
   async function sendUpload(target: Record<string, unknown>, confirmToken?: string): Promise<void> {
@@ -257,10 +275,8 @@ function draw(response: unknown): void {
   status.textContent = page.status.text;
   for (const old of deck.querySelectorAll(".page-doc")) old.remove();
   const editorPage = document.querySelector<HTMLElement>("#editor-page")!;
-  if (page.library !== null) {
-    for (const row of page.rows) {
-      deck.insertBefore(documentPage(row, page.library), editorPage);
-    }
+  for (const row of page.rows) {
+    deck.insertBefore(documentPage(row), editorPage);
   }
   showSetupOrDeck(page.library !== null && page.library.default !== null);
   updatePageLabel();
