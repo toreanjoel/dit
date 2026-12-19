@@ -264,10 +264,32 @@ document.querySelector<HTMLFormElement>("#login")!.addEventListener("submit", (e
   void signIn(password);
 });
 
-// Deck navigation: the two buttons, the arrow keys, and the scroll itself.
+// Deck navigation: the buttons, the arrow keys, the scroll wheel, and the
+// scroll itself. The Add button always jumps to the editor page, and the
+// wheel moves one page at a time, so the deck works without a mouse.
 document.querySelector<HTMLButtonElement>("#prev-page")!.addEventListener("click", () => goToPage(currentIndex() - 1));
 document.querySelector<HTMLButtonElement>("#next-page")!.addEventListener("click", () => goToPage(currentIndex() + 1));
+document.querySelector<HTMLButtonElement>("#add-document")!.addEventListener("click", () => goToPage(pages().length - 1));
 deck.addEventListener("scroll", updatePageLabel, { passive: true });
+let wheelLock = false;
+deck.addEventListener(
+  "wheel",
+  (event) => {
+    if (wheelLock || Math.abs(event.deltaY) < 20) return;
+    // A page whose content is taller than the screen scrolls its own
+    // content first; the wheel only changes pages when there is nothing to
+    // scroll (SPEC section 8: one page at a time).
+    const pageEl = (event.target as HTMLElement | null)?.closest<HTMLElement>(".page");
+    if (pageEl !== undefined && pageEl !== null && pageEl.scrollHeight > pageEl.clientHeight + 4) return;
+    event.preventDefault();
+    wheelLock = true;
+    goToPage(currentIndex() + (event.deltaY > 0 ? 1 : -1));
+    setTimeout(() => {
+      wheelLock = false;
+    }, 450);
+  },
+  { passive: false },
+);
 document.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "/") {
     event.preventDefault();
