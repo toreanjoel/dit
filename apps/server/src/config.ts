@@ -90,7 +90,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       problems.push("DIT_ADMIN_PASSWORD_HASH is missing (run pnpm set-password)");
     }
   }
-  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+  // Port 0 means "any free port", which the tests use.
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
     problems.push(`DIT_PORT is not a valid port: ${env.DIT_PORT}`);
   }
   if (problems.length > 0) {

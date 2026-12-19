@@ -53,6 +53,7 @@ with no new upload.
 | `packages/schema/` | The document model: one Zod schema, shop types, the sentence renderer |
 | `packages/compiler/` | The compiler: the card program template, `compile`, `evaluate`, `readCardData` |
 | `apps/server/` | The home server: storage, the admin password, the library and upload routes |
+| `scripts/sim/` | The simulator: it stands in for the phone and watch to prove the whole path |
 
 More folders are added as the build progresses: the documents page,
 the phone app and the watch app.

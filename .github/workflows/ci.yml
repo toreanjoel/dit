@@ -19,6 +19,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: End to end
+        run: pnpm vitest run apps/server/test/e2e.test.ts
       - name: Secret scan
         run: |
           # The workflow file is excluded: it contains the search pattern itself.
