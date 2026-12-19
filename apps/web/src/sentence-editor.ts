@@ -113,19 +113,20 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   nameRow.className = "name-row";
   const nameInput = document.createElement("input");
   nameInput.id = "doc-name";
-  nameInput.placeholder = "Name";
+  nameInput.placeholder = "Name this document";
+  nameInput.className = "doc-name";
   nameInput.maxLength = 24;
   nameInput.setAttribute("aria-label", "Document name");
   const codeInput = document.createElement("input");
   codeInput.id = "doc-code";
   codeInput.placeholder = "Morse ( . and - )";
   codeInput.maxLength = 5;
-  codeInput.className = "morse";
+  codeInput.className = "doc-code morse";
   codeInput.setAttribute("aria-label", "Morse code");
-  nameRow.append(nameInput, codeInput);
+  nameRow.append(nameInput);
 
   const line = document.createElement("p");
-  line.className = "sentence-line";
+  line.className = "doc-sentence sentence-line";
   line.id = "sentence-line";
 
   const hints = document.createElement("div");
@@ -135,9 +136,12 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   typed.placeholder = "type and, or, or for";
   typed.setAttribute("aria-label", "Type a word to add a part of the sentence");
   typed.autocomplete = "off";
+  hints.append(typed);
 
   const preview = document.createElement("p");
-  preview.className = "preview";
+  // The plain sentence, read out to screen readers; the coloured line above
+  // already shows it, so it is not drawn twice.
+  preview.className = "preview visually-hidden";
   preview.id = "preview";
   preview.setAttribute("aria-live", "polite");
 
@@ -152,7 +156,9 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
   saveButton.id = "save-document";
   saveButton.textContent = "Save document";
 
-  container.append(nameRow, line, hints, typed, preview, error, saveButton);
+  nameRow.append(line, hints, codeInput);
+  container.className = "doc-page editor-sheet";
+  container.append(nameRow, preview, error, saveButton);
 
   /** Read the two small fields into the draft. */
   function syncFields(): void {
@@ -175,13 +181,19 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
     editor.render();
   }
 
-  /** Edit a money or minutes value in place: a number field with its label. */
-  function editNumber(current: number | undefined, prefix: string, commit: (value: number | undefined) => void): void {
+  /** Edit a money or minutes value in place: the token becomes a small
+   *  number field right where it sat in the sentence. */
+  function editNumber(
+    anchor: HTMLElement,
+    current: number | undefined,
+    prefix: string,
+    commit: (value: number | undefined) => void,
+  ): void {
     const input = document.createElement("input");
     input.type = "number";
     input.min = "1";
     input.step = "1";
-    input.className = "token-input";
+    input.className = `token-input token-input-${prefix === "minutes" ? "minutes" : "money"}`;
     input.value = current === undefined ? "" : String(Math.round(current / 100));
     input.setAttribute("aria-label", prefix);
     const accept = (): void => {
@@ -195,8 +207,8 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
       }
       if (event.key === "Escape") editor.render();
     });
-    line.textContent = "";
-    line.append(text(prefix === "minutes" ? "for the next " : "under "), input, text(" "));
+    input.addEventListener("blur", accept);
+    anchor.replaceWith(input);
     input.focus();
   }
 
@@ -258,7 +270,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
         clause.amount.cents === undefined ? "R___" : `R${clause.amount.cents / 100}`,
         "Amount: click to type a number, backspace to remove",
         () =>
-          editNumber(clause.amount.cents, "amount", (cents) => {
+          editNumber(money, clause.amount.cents, "amount", (cents) => {
             clause.amount.cents = cents;
             notify();
           }),
@@ -314,6 +326,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
         "Minutes: click to type a number, backspace to remove",
         () =>
           editNumber(
+            minutesToken,
             minutes === undefined ? undefined : minutes * 100,
             "minutes",
             (cents) => {
@@ -333,6 +346,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
 
     // The hint words: faint buttons, offered only when they can be added.
     hints.textContent = "";
+    hints.append(typed);
     const allowed = canAdd(editor.draft);
     for (const word of ["and", "or", "for"] as const) {
       if (!allowed[word]) continue;
@@ -342,7 +356,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
       hint.textContent = word;
       hint.setAttribute("aria-label", `Add: ${word}`);
       hint.addEventListener("click", () => addWord(word));
-      hints.append(hint);
+      typed.before(hint);
     }
     // A plus that opens the same words as a list to pick from, so adding a
     // part never depends on knowing the hint words.
@@ -354,7 +368,7 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
       plus.textContent = "+";
       plus.setAttribute("aria-label", "Add a part of the sentence");
       plus.addEventListener("click", () => pickWord(available));
-      hints.append(plus);
+      typed.before(plus);
     }
 
     preview.textContent = sentenceOf(editor.draft);

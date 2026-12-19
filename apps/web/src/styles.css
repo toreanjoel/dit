@@ -232,46 +232,66 @@ button:focus-visible,
   margin: 0;
 }
 
-/* The sentence editor (SPEC section 8): the sentence is the form. */
+/* The sentence editor (SPEC section 8): the sentence is the form, laid out
+   exactly like a saved document's page, with no boxes or field borders. */
+.editor-sheet {
+  text-align: center;
+}
+
 .name-row {
   display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  align-items: center;
 }
 
 .name-row input {
-  font-family: var(--font-prose);
-  font-size: 1.1rem;
   border: none;
-  border-bottom: 1px solid var(--hairline);
+  outline: none;
   background: transparent;
   color: var(--ink);
-  padding: 0.25rem 0;
+  text-align: center;
+  padding: 0;
+  width: 100%;
+}
+
+.name-row input.doc-name {
+  font-family: var(--font-title);
+  font-size: 2.5rem;
 }
 
 .name-row input.morse {
   font-family: var(--font-mono);
+  font-size: 1.1rem;
   color: var(--morse);
-  width: 9rem;
+  width: 10rem;
+  margin-top: 0.5rem;
+}
+
+.name-row input::placeholder {
+  color: var(--muted);
+  opacity: 0.5;
 }
 
 .sentence-line {
-  font-size: 1.5rem;
-  line-height: 2.2;
-  margin: 0.5rem 0;
+  margin: 0.5rem 0 0;
 }
 
 .token {
   font: inherit;
   border: none;
   border-radius: 4px;
-  padding: 0 0.3rem;
+  padding: 0 0.15rem;
   cursor: pointer;
   background: transparent;
 }
 
+.token:hover {
+  background: var(--code-surface);
+}
+
 .token:focus-visible {
   outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 .token-money {
@@ -297,41 +317,65 @@ button:focus-visible,
    the sentence reads like text with the missing words marked (SPEC section
    8: parts that have not been added are never shown as empty fields). */
 .token-empty {
+  border-radius: 0;
   border-bottom: 2px dashed currentColor;
 }
 
+/* The number typed in place of a money or minutes token: same font and
+   colour as the token, a dashed line under it and nothing else. */
 .token-input {
+  font: inherit;
   font-family: var(--font-mono);
-  font-size: 1.2rem;
-  width: 6rem;
-  border: 1px solid var(--hairline);
-  border-radius: 4px;
-  background: var(--paper);
-  color: var(--ink);
+  width: 4.5ch;
+  border: none;
+  border-bottom: 2px dashed currentColor;
+  outline: none;
+  background: transparent;
+  text-align: center;
+  padding: 0;
+  -moz-appearance: textfield;
+}
+
+.token-input::-webkit-inner-spin-button,
+.token-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.token-input-money {
+  color: var(--money);
+}
+
+.token-input-minutes {
+  color: var(--time);
 }
 
 .shop-list {
   display: flex;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 0.75rem;
   flex-wrap: wrap;
-  margin: 0.5rem 0;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1.1rem;
 }
 
 .hints {
   display: flex;
+  justify-content: center;
+  align-items: baseline;
   gap: 1rem;
-  margin: 0.5rem 0;
+  margin: 0 0 0.5rem;
 }
 
 .hint {
   font-family: var(--font-prose);
   font-style: italic;
-  font-size: 1rem;
+  font-size: 1.1rem;
   color: var(--muted);
   background: transparent;
   border: none;
   cursor: pointer;
-  padding: 0;
+  padding: 0 0.2rem;
 }
 
 .hint:hover,
@@ -345,24 +389,30 @@ button:focus-visible,
   font-style: italic;
   font-size: 1rem;
   border: none;
-  border-bottom: 1px solid var(--hairline);
+  outline: none;
   background: transparent;
   color: var(--muted);
+  width: 9rem;
+  text-align: left;
 }
 
-.preview {
-  font-size: 1.1rem;
-  line-height: 1.5;
-  background: var(--code-surface);
-  border-radius: 4px;
-  padding: 0.75rem 1rem;
-  margin: 0.5rem 0;
+#save-document {
+  margin-top: 1.5rem;
+}
+
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .preview-panel {
   margin-top: 2rem;
-  border-top: 1px solid var(--hairline);
-  padding-top: 1rem;
+  text-align: center;
 }
 
 .sample-results {
