@@ -13,6 +13,7 @@ a device does.
 4. `pnpm sim code ...--` resolves a Morse code.
 5. `pnpm sim upload takeaways` uploads a document; `pnpm sim upload default` uploads the default.
 6. `pnpm sim status` reads the card back.
+7. `pnpm sim show <default|document-id>` prints the compiled program, to paste into the Investec IDE and simulate a purchase against.
 
 Point it elsewhere with `DIT_SIM_URL`, for example `DIT_SIM_URL=http://127.0.0.1:9000 pnpm sim status`.
 
