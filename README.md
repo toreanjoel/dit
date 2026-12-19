@@ -50,6 +50,8 @@ with no new upload.
 | `KNOWLEDGE.md` | What was tested, what was learned |
 | `design/` | The Dit identity: logo, colours, fonts, screens |
 | `packages/investec/` | The Investec client: list cards, behind one `CardApi` interface, live and mock |
+| `packages/schema/` | The document model: one Zod schema, shop types, the sentence renderer |
+| `packages/compiler/` | The compiler: the card program template, `compile`, `evaluate`, `readCardData` |
 
 More folders are added as the build progresses: the server, the documents page,
 the phone app and the watch app.
