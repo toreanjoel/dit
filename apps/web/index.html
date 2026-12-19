@@ -76,15 +76,19 @@
       </dialog>
 
       <nav id="deck-nav" class="deck-nav" hidden>
-        <button class="btn nav-btn" id="prev-page" aria-label="Previous page">←</button>
-        <span id="page-label" class="page-label"></span>
-        <button class="btn nav-btn" id="next-page" aria-label="Next page">→</button>
-        <button class="btn icon-btn add-btn" id="add-document" type="button" aria-label="New document" title="New document">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </button>
-        <button class="btn icon-btn" id="settings-button" type="button" aria-label="Settings" title="Settings">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h12M2 8h12M2 11.5h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="4.5" r="1.8" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="8" r="1.8" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="11.5" r="1.8" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/></svg>
-        </button>
+        <div class="nav-row">
+          <button class="btn nav-btn" id="prev-page" aria-label="Previous page">←</button>
+          <span id="page-label" class="page-label"></span>
+          <button class="btn nav-btn" id="next-page" aria-label="Next page">→</button>
+        </div>
+        <div class="nav-row">
+          <button class="btn icon-btn add-btn" id="add-document" type="button" aria-label="New document" title="New document">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+          <button class="btn icon-btn" id="settings-button" type="button" aria-label="Settings" title="Settings">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h12M2 8h12M2 11.5h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="4.5" r="1.8" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="8" r="1.8" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="11.5" r="1.8" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
       </nav>
 
       <p id="status" class="status" role="status"></p>
