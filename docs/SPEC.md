@@ -12,14 +12,14 @@ The design was frozen on 19 December 2026. It rests on five decisions:
 2. **One required default document.** It is the fallback and is part of every upload.
 3. **One custom document at a time.** An upload is the chosen custom document plus the current default, compiled into one program that replaces everything on the card.
 4. **Time lives on the card.** A timed document’s end time is written into the code at upload. The card checks its own clock, so the server never has to undo anything.
-5. **Nothing public.** The watch talks to the phone, the phone reaches the server over WireGuard, and only the server talks to Investec. Nothing leaves the card.
+5. **Nothing public.** The watch’s requests travel through the phone, over Bluetooth and then the phone’s WireGuard tunnel, and only the server talks to Investec. Nothing leaves the card.
 
 The project is an entry for Investec’s Q4 2026 bounty, “Make Money Move”, on the world-to-bank route: a physical input starts a safe banking workflow. The submission deadline is Sunday 10 January 2027 at 23:59 SAST. It is also built for the author’s daily use, on his only card.
 
 Everything lives in one public, MIT-licensed repository with two halves:
 
 - **Server:** a Node and TypeScript service with a POST API, a document compiler, an Investec client and a documents page. It is built first.
-- **Client:** an Android phone app and a Wear OS watch app.
+- **Client:** a Wear OS watch app. The phone needs no app: it carries the watch’s traffic and keeps WireGuard on.
 
 ### Goals
 
@@ -38,7 +38,7 @@ Everything lives in one public, MIT-licensed repository with two halves:
 - Counting purchases inside a window. A timed document allows every purchase that fits until it ends.
 - A country condition. Conditions are amount and type of shop.
 - A decline-everything mode. Blocking the card is done in the Investec app.
-- Editing documents on the phone or watch. Documents are written on the documents page.
+- A phone app, and editing documents on the watch. Documents are written on the documents page, which also works in a phone’s browser.
 - A hosted service. Each person runs their own server and keeps their own credentials.
 
 ### Terms
@@ -126,9 +126,14 @@ Investec’s rule: a physical input must not complete a high-risk or irreversibl
 The server is the only part that talks to Investec, and every client reaches it over a private WireGuard network. Clients send a Morse code or a document id, never card code. The server compiles the chosen custom document and the current default into one JavaScript program and replaces the card’s code with it.
 
 ```text
-Watch (Wear OS)  --Bluetooth-->  Phone (Android)        Documents page (browser)
-                                      |  signed requests        |  admin session
-                                      v                         v
+Watch (Wear OS)                                         Documents page (browser,
+signs and sends each request                            on a computer or the phone)
+        |  Bluetooth                                            |  admin session
+        v                                                       |
+Phone (no Dit app): carries the watch traffic,                  |
+keeps WireGuard on                                              |
+        |  WireGuard                                            |
+        v                                                       v
         +---------------- Private network: WireGuard only -----------------+
         |  Enrolled VPS (the door)  -->  Tunneld gateway (NanoPi R3S)      |
         |  (or a WireGuard hub on a VM, set up by the repo scripts)        |
@@ -144,7 +149,7 @@ Watch (Wear OS)  --Bluetooth-->  Phone (Android)        Documents page (browser)
                           Investec card API  -->  Programmable card
 ```
 
-Read it top to bottom: a request starts on the watch, phone or documents page, crosses the WireGuard network, is checked and compiled on the home server, and reaches the card only as uploaded code.
+Read it top to bottom: a request starts on the watch or the documents page, crosses the WireGuard network, is checked and compiled on the home server, and reaches the card only as uploaded code.
 
 ### What is on the card at any moment
 
@@ -162,7 +167,7 @@ A custom document is additive. It can open the card further than the default, ne
 The owner does this ahead of the purchase, for example on walking into the shop.
 
 1. The owner opens the watch app and taps a code, for example `.-`.
-2. The watch sends the code to the phone over Bluetooth. The phone signs it and asks the server what the code means.
+2. The watch signs a request and asks the server what the code means. The request travels through the phone: over Bluetooth, then through the phone’s WireGuard tunnel.
 3. The server answers with the document’s name and duration: “Groceries, 30 minutes”. The watch shows this and waits.
 4. The owner taps Yes. The request goes to the server the same way.
 5. The server compiles Groceries plus the current default. Because Groceries is timed, it writes the end time, now plus 30 minutes, into the code.
@@ -181,13 +186,13 @@ If step 6 fails, the card keeps its previous program and the watch says so, whil
 
 ### Flow C: upload the default
 
-1. The owner taps the default’s code, or “Upload default” on the phone or documents page, and confirms.
+1. The owner taps the default’s code, or “Upload default” on the documents page, and confirms.
 2. The server compiles the default alone and uploads it.
 3. The card is back on its fallback immediately, whatever was on it before.
 
 ### Flow D: remove code
 
-1. The owner chooses “Remove code” at the end-of-timer prompt, on the phone or on the documents page.
+1. The owner chooses “Remove code” at the end-of-timer prompt or on the documents page.
 2. The server answers “needs confirm”. The device shows “The card will allow everything” and asks for a deliberate second confirm, a two-second hold on the watch.
 3. The server uploads the open program. The card behaves as it did before Dit until the next upload.
 
@@ -211,17 +216,19 @@ If step 6 fails, the card keeps its previous program and the watch says so, whil
 
 ### Who can start what
 
-| Action | Watch | Phone | Documents page | Confirm |
-| --- | --- | --- | --- | --- |
-| Upload a custom document | Morse code | Tap the document | “Upload” on the document | Name and duration, one Yes |
-| Upload default | Its Morse code | Button | Button | One Yes |
-| Remove code | End-of-timer prompt | Menu | Menu | Two steps |
-| Re-upload when out of date | Not available | Banner | Banner | One Yes |
-| Write or edit documents | Not available | Not available | The document | Save, then upload separately |
+| Action | Watch | Documents page | Confirm |
+| --- | --- | --- | --- |
+| Upload a custom document | Morse code | “Upload” on the document | Name and duration, one Yes |
+| Upload default | Its Morse code | Button | One Yes |
+| Remove code | End-of-timer prompt | Menu | Two steps |
+| Re-upload when out of date | Not available | Banner | One Yes |
+| Write or edit documents | Not available | The document | Save, then upload separately |
+
+The documents page also works in a phone’s browser over the tunnel, so everything in its column can be done from the phone.
 
 ## 4. Repository structure
 
-One repository named `dit` holds the server, the documents page, both Android apps, the scripts and every document Investec asks for. The TypeScript side is a pnpm workspace; the Android side is one Gradle project.
+One repository named `dit` holds the server, the documents page, the watch app, the scripts and every document Investec asks for. The TypeScript side is a pnpm workspace; the Android side is one Gradle project.
 
 ```text
 dit/
@@ -246,12 +253,10 @@ dit/
 
   android/
     settings.gradle.kts
-    shared/                 Kotlin module: message types, Morse timing, signing
-    phone/                  Android phone app
-    wear/                   Wear OS app
+    wear/                   Wear OS app: Morse input, signing, requests to the server
 
   scripts/
-    sim/                    send a code or document id to the server as if from a device
+    sim/                    send a code or document id to the server as if from the watch
     validate/               first checks against the real card API (section 13)
     wireguard/              setup-hub.sh, setup-home.sh, add-phone.sh, remove-peer.sh, status.sh
 
@@ -277,9 +282,7 @@ dit/
 | `packages/investec` | Token handling, list cards, save, publish, read published code, simulate; a mock with the same interface | schema | Document logic |
 | `apps/server` | Endpoints, request verification, the upload pipeline, status, storage, audit log, serving the web build | schema, compiler, investec | Card code written by hand, timers |
 | `apps/web` | The documents page, guided default setup, code preview, sample purchases, upload and confirm flows | schema, compiler | Bank credentials, device secrets |
-| `android/shared` | Kotlin copies of the message types, Morse timing constants and request signing | kotlinx.serialization | UI |
-| `android/phone` | Relay service, document list, pairing, server setting | shared | Bank credentials |
-| `android/wear` | Morse input, confirm, live and ended screens, haptics | shared | Network calls to the server, any secret, any stored document |
+| `android/wear` | Morse input, setup and pairing, request signing, the calls to the server, confirm, live and ended screens, haptics | kotlinx.serialization, OkHttp | Bank credentials, any stored document or code |
 
 ### Default libraries
 
@@ -294,7 +297,7 @@ These are starting choices, open to change. The spec depends on their roles, not
 | Storage | SQLite through better-sqlite3 | One file in `DIT_DATA_DIR`: library, devices, nonces, request ids, audit log |
 | Web UI | Vite with React | The document editor is custom; no component library |
 | Tests | Vitest | Compiler snapshot tests and upload pipeline tests |
-| Android | Kotlin, Jetpack Compose and Compose for Wear OS | Wearable Data Layer for watch-to-phone messages |
+| Android | Kotlin and Compose for Wear OS | The watch makes its own HTTP requests |
 | Android HTTP | OkHttp with kotlinx.serialization |  |
 | Investec tooling | Own thin client; the community `ipb` CLI and `investec-api` package are references | Listed in `CREDITS.md` if used |
 
@@ -342,7 +345,7 @@ A clause holds one or two conditions: at most one amount and at most one shop ty
 
 ### Rendering rules
 
-The sentence is generated from the data by one function, `renderSentence(document)`, in `packages/schema`. The documents page, the phone and the tests all use it.
+The sentence is generated from the data by one function, `renderSentence(document)`, in `packages/schema`. The documents page and the tests use it.
 
 - Start with “Allow purchases “. A default with no clauses renders as “Allow nothing.”
 - Inside a clause, the amount comes first, then the shop type, joined by “ and “.
@@ -430,7 +433,7 @@ Each shop type is a named list of merchant category codes in `packages/schema/sh
 
 - A code is 1 to 5 symbols, which covers every letter and digit.
 - A code ends on a pause, so one code may be the start of another: `.` and `.-` can both exist.
-- A code is optional. A document without one can still be uploaded from the phone and the documents page.
+- A code is optional. A document without one can still be uploaded from the documents page.
 - The codes are known only to the server and the owner. The watch stores none of them.
 
 ### Example library
@@ -666,7 +669,7 @@ All device endpoints take and return JSON, and every request is signed (see Requ
 | --- | --- | --- |
 | `POST /v1/pair` | `pairingCode`, `deviceName` | Exchanges a one-time code from the documents page for a device id and secret. The only unsigned endpoint. |
 | `POST /v1/resolve` | `code` | Looks a Morse code up. Answers with the document’s id, kind, name and minutes, or with no match. Uploads nothing. |
-| `GET /v1/documents` | none | Lists documents for the phone: id, kind, name, code, minutes, and the library revision. |
+| `GET /v1/documents` | none | Lists documents for a device: id, kind, name, code, minutes, and the library revision. |
 | `POST /v1/upload` | `requestId`, `revision`, `target` | Compiles and uploads. `target` is `{ "kind": "default" }`, `{ "kind": "custom", "id": "..." }`, `{ "kind": "current" }` or `{ "kind": "open" }`. |
 | `POST /v1/confirm` | `requestId`, `confirmToken` | Completes a “Remove code” upload. Tokens last 60 seconds and work once. |
 | `GET /v1/status` | none | Reads the card’s code and reports what it is running. |
@@ -710,7 +713,7 @@ Every upload answers with the same shape:
 | `open` | The open program |
 | `foreign` | Code that Dit did not write, or no code |
 
-`defaultCurrent` is true when the default clauses inside the card’s program equal the compiled clauses of the saved default. When it is false, the card is out of date. Status results are cached for 10 seconds so the apps can ask freely.
+`defaultCurrent` is true when the default clauses inside the card’s program equal the compiled clauses of the saved default. When it is false, the card is out of date. Status results are cached for 10 seconds so the watch and the page can ask freely.
 
 ### Admin API
 
@@ -722,7 +725,7 @@ The documents page uses these under `/admin`, behind a password session. They ar
 | `GET /admin/library`, `PUT /admin/library` | Reads and saves the library. Saving validates and bumps the revision. It never uploads. |
 | `POST /admin/preview` | Compiles a draft document with the draft default, without saving; returns the code, the sentence and the result for each sample purchase |
 | `POST /admin/simulate` | Runs one sample purchase through Investec’s simulation endpoint against a draft |
-| `POST /admin/pairing-codes` | Creates a one-time pairing code, valid for 5 minutes, shown as text and QR |
+| `POST /admin/pairing-codes` | Creates a one-time pairing code, valid for 5 minutes, shown as six digits to type on the watch |
 | `GET /admin/devices`, `DELETE /admin/devices/{id}` | Lists and revokes paired devices |
 | `GET /admin/audit` | Returns the audit log, newest first |
 | Upload, confirm and status | The same handlers as the device API, under the admin session |
@@ -798,7 +801,7 @@ The server refuses to start in `live` mode if it is bound to all interfaces, if 
 
 ### Mock mode
 
-With `DIT_INVESTEC_MODE=mock` the Investec client is replaced by one that stores “published” code in the data directory and answers simulations with `evaluate()`. The whole system, including both apps, runs without a card or credentials. This is the default so a fresh clone is safe to start.
+With `DIT_INVESTEC_MODE=mock` the Investec client is replaced by one that stores “published” code in the data directory and answers simulations with `evaluate()`. The whole system, including the watch app, runs without a card or credentials. This is the default so a fresh clone is safe to start.
 
 ## 8. Documents page
 
@@ -871,7 +874,7 @@ Saving stores the library on the server and never touches the card. Uploading is
 | Upload default | “upload” at the end of the default | Shows the sentence |
 | Re-upload | The “Card is out of date” notice in the status line | Shows what will be uploaded |
 | Remove code | Status line menu | Two steps; the second states that the card will allow everything |
-| Pair or revoke a device | “Devices” view | Pairing shows a one-time code and QR for 5 minutes |
+| Pair or revoke a device | “Devices” view | Pairing shows a six-digit code for 5 minutes, to type on the watch |
 | Read the audit log | “History” view | None |
 
 When the saved default differs from the default on the card, the status line shows “Card is out of date” until the next upload.
@@ -885,14 +888,35 @@ When the saved default differs from the default on the card, the status line sho
 
 ## 9. Watch app
 
-The watch app in `android/wear` is the physical input: the owner taps a Morse code, the watch asks the server what it means, shows the document’s name, and uploads on a yes. It stores no documents and no codes, talks only to the phone, and declares no internet permission.
+The watch app in `android/wear` is the only app in the project. The owner taps a Morse code, the watch asks the server what it means, shows the document’s name, and uploads on a yes. The watch makes its own signed requests to the server; the phone only carries them. It stores no documents and no codes.
 
 ### Platform
 
 - Wear OS, Kotlin, Compose for Wear OS. Minimum SDK 30. Built and tested on the author’s Galaxy Watch 8.
 - Round display; screens are designed at 450 by 450 as in `design/`.
-- Permissions: vibrate, and notifications for the end-of-timer prompt.
+- Permissions: internet, vibrate, and notifications for the end-of-timer prompt.
+- Plain HTTP is enabled, because the server is reached over HTTP inside the tunnel. The app refuses any server address that is not a private address.
 - The watch’s own screen lock protects the app. Dit adds no second PIN.
+
+### How the watch reaches the server
+
+- While the watch is connected to the phone by Bluetooth, Wear OS sends the watch’s network traffic through the phone.
+- The phone keeps its WireGuard tunnel on, so that traffic is routed to the home server like the phone’s own.
+- The server is always addressed by IP address and port, never by name.
+- If the watch is using its own Wi-Fi instead of the phone, the server is not reachable and the app says so. The Ready screen shows which connection the watch is on.
+
+Section 11 records what this rests on and what happens if it does not hold.
+
+### Setup and pairing
+
+Done once, on a Setup screen.
+
+1. The owner types the server’s address and port on the watch.
+2. The documents page shows a six-digit pairing code. The owner types it on the watch.
+3. The watch calls `POST /v1/pair` and stores the device id and secret using the Android Keystore.
+4. “Test connection” asks the server for the card’s status and shows the answer and the time it took.
+
+Changing the server address removes the stored pairing. For development, the address and code can be passed in with an `adb` command, so nothing has to be typed on the watch.
 
 ### Morse input
 
@@ -903,7 +927,7 @@ The watch app in `android/wear` is the physical input: the owner taps a Morse co
 | Pause | Code finished | 1.3 seconds with no touch |
 | Swipe right | Clear the code and start again |  |
 
-The whole screen is the touch target. A code holds at most 5 symbols. The timing values are constants in `android/shared` so they can be tuned in one place.
+The whole screen is the touch target. A code holds at most 5 symbols. The timing values are constants in one file so they can be tuned in one place.
 
 The code works like a tapped PIN. The watch does not know which codes exist, and someone watching sees only a name appear.
 
@@ -911,11 +935,12 @@ The code works like a tapped PIN. The watch does not know which codes exist, and
 
 | Screen | Shows | Leaves when |
 | --- | --- | --- |
+| Setup | Server address, pairing code, “Test connection” | Paired |
 | Ready | The Morse tree filling the circle, “Dit” in the centre, a small “tap, hold” hint, and what the card is running | First touch |
 | Entering | The path through the tree lighting up symbol by symbol, and the letter reached so far | Pause, or swipe to clear |
-| Looking up | A short progress ring while the server resolves the code | The answer arrives, or 10 seconds pass |
+| Looking up | A short progress ring while the server resolves the code | The answer arrives, or 8 seconds pass |
 | Confirm | The document’s name and its duration: “Groceries, 30 minutes”, or “Groceries, until changed” for an untimed document. A Yes button. | Yes, or swipe away to cancel |
-| Uploading | A progress ring | The result arrives, or 30 seconds pass |
+| Uploading | A progress ring | The result arrives, or 25 seconds pass |
 | Live | For a timed document, a countdown ring with the name and time left. For an untimed one, the name and “until changed”. | The time ends, or another upload |
 | Ended | “Groceries ended. Card is on default.” with “Keep default” and “Remove code” | Either choice, or ignored |
 | Remove code | “The card will allow everything.” with a ring that fills while the owner holds for two seconds | Hold completed, or swipe away |
@@ -927,7 +952,7 @@ The code works like a tapped PIN. The watch does not know which codes exist, and
 
 ### When a timed document ends
 
-- The watch remembers one thing: the end time of the current timed upload. It uses it to draw the countdown and to raise the Ended prompt, as a notification if the app is closed.
+- The watch uses the end time of the current timed upload to draw the countdown and to raise the Ended prompt, as a notification if the app is closed.
 - “Keep default” closes the prompt and sends nothing. The card is already on its default.
 - “Remove code” opens the Remove code screen. Completing the hold uploads the open program.
 - Ignoring the prompt changes nothing. The default stays.
@@ -943,27 +968,37 @@ The code works like a tapped PIN. The watch does not know which codes exist, and
 | Timed document ended | Two soft buzzes |
 | Failed, or no document for the code | Three short buzzes |
 
-### Messages
+### Requests
 
-The watch uses Wearable Data Layer messages to the phone. Each request carries a `requestId` and gets one reply.
+The watch calls the server’s device API directly (section 7). Every request is signed with the device secret and carries a `requestId`.
 
-| Message path | Direction | Content |
+| Action | Call | Timeout |
 | --- | --- | --- |
-| `/dit/v1/resolve` | Watch to phone, then reply | The code; the reply holds the name, kind, minutes and library revision, or no match |
-| `/dit/v1/upload` | Watch to phone, then reply | The target and revision; the reply is the server’s upload answer |
-| `/dit/v1/confirm` | Watch to phone, then reply | The confirm token for “Remove code” |
-| `/dit/v1/status` | Watch to phone, then reply | Nothing; the reply is the card’s status |
+| Look a code up | `POST /v1/resolve` | 8 seconds |
+| Upload | `POST /v1/upload` | 25 seconds |
+| Confirm “Remove code” | `POST /v1/confirm` | 25 seconds |
+| Ask what the card is running | `GET /v1/status` | 8 seconds |
+
+The watch never retries by itself and never keeps a request for later. An upload that arrives late could change the card when the owner no longer expects it.
+
+### What the watch stores
+
+| Item | Where | Notes |
+| --- | --- | --- |
+| Device id and secret | Keystore-backed encrypted storage | Removed on unpair or server change |
+| Server address | App preferences |  |
+| The end time of the current timed upload | App preferences | For the countdown and the Ended prompt |
 
 ### Failure handling
 
 | Situation | Watch behaviour |
 | --- | --- |
-| Phone not connected | “Phone not reachable, card unchanged”; nothing is sent or kept for later |
-| No reply to a lookup within 10 seconds | “Server not reachable, card unchanged” |
-| No reply to an upload within 30 seconds | “No answer”; asks for the card’s status and shows it. It does not send the upload again. |
+| The server cannot be reached (phone absent, WireGuard off, or the watch on its own Wi-Fi) | “Server not reachable, card unchanged”, with the connection the watch is on |
+| No reply to an upload within 25 seconds | “No answer”; asks for the card’s status and shows it. It does not send the upload again. |
 | Result `stale` | Looks the code up again and shows Confirm with the current name |
 | Result `no_default` | “Set a default on the documents page first” |
 | Result `failed` | The Failed screen, with what the card is running |
+| `401` from the server | “This watch is no longer paired”, and the Setup screen |
 | Watch restarts while a timed document is live | Asks for the card’s status on opening, and shows the countdown from the end time in the answer |
 
 ### Later, if time allows
@@ -971,54 +1006,23 @@ The watch uses Wearable Data Layer messages to the phone. Each request carries a
 - A tile that opens straight to the Ready screen.
 - A watch-face complication that shows the minutes left.
 
-## 10. Phone app
+## 10. The phone
 
-The phone app in `android/phone` does two jobs: it relays the watch’s requests to the server, and it is a full client by itself, so Dit works without a watch. It holds the device secret and signs every request. It never holds bank credentials.
+The phone has no Dit app. It does two things the watch cannot do alone: it carries the watch’s network traffic over Bluetooth, and it runs the WireGuard tunnel to the home network.
 
-### Platform
+### What the phone needs
 
-- Android, Kotlin, Jetpack Compose. Minimum SDK 26.
-- The phone must have a WireGuard tunnel to the server’s network. The app does not manage WireGuard; it only reports when the server cannot be reached.
+- The WireGuard app, with the tunnel to the home network switched on all the time, at home as well as away.
+- The watch paired to it by Bluetooth in the usual way.
+- Nothing else. No Dit software, no Dit secret, no bank credentials.
 
-### Screens
+### Using Dit from the phone
 
-| Screen | Shows | Actions |
-| --- | --- | --- |
-| Home | What the card is running, an “out of date” banner when needed, and the list of documents by name | Tap a document to confirm and upload; “Upload default” button; “Re-upload” on the banner |
-| Confirm sheet | The document’s name, its sentence and its duration | Yes or cancel |
-| Menu | “Remove code” | Two-step confirm; the second states that the card will allow everything |
-| Setup | Server address, pairing status, a connection test | Scan the pairing QR or type the code; change the server |
-| About | Version, the paired device name, a link to the repository | Unpair |
+The documents page works in the phone’s browser over the same tunnel. From there the owner can upload any document, upload the default, remove code, and see what the card is running, with the page’s password. This is how Dit is used without the watch.
 
-The phone shows the full sentence on its confirm sheet because it has the room. While a timed document is live, the app shows an ongoing notification with the time left and an “Upload default” action.
+### If the direct path does not hold
 
-### Server setting and pairing
-
-- The server address is a setting, so the app can point at any Dit server reachable from the phone: a subnet address behind Tunneld, an address on a WireGuard hub, or a development machine.
-- Plain `http` is accepted only when the host resolves to a private address: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, or loopback. Any other host must use `https`. The check runs on the resolved address at request time.
-- Pairing: the documents page shows a QR code holding the server address and a one-time pairing code. The app scans it, calls `POST /v1/pair`, and stores the device id and secret using the Android Keystore.
-- Changing the server address removes the stored pairing. A secret made for one server is never used with another.
-- A device can be revoked from the documents page at any time. A revoked phone gets `401` and shows “This phone is no longer paired”.
-
-### Relay behaviour
-
-A `WearableListenerService` receives the watch’s messages (section 9).
-
-1. Build the matching server request, keeping the watch’s `requestId`.
-2. Sign it and send it. Lookups and status time out after 8 seconds, uploads after 25 seconds.
-3. Send the server’s answer back to the watch as the reply.
-
-If the server cannot be reached, the phone replies with `failed` and the reason “server unreachable”. It never retries by itself and never keeps a request for later: an upload that arrives late could change the card when the owner no longer expects it.
-
-### What the phone stores
-
-| Item | Where | Notes |
-| --- | --- | --- |
-| Device id and secret | Keystore-backed encrypted storage | Removed on unpair or server change |
-| Server address | App preferences |  |
-| The end time of the current timed upload | App preferences | For the notification only |
-
-The document list is fetched each time the Home screen opens and is not kept.
+The design depends on the watch’s traffic reaching a private address through the phone’s tunnel (section 11). If task 16 shows that it does not on the author’s watch and phone, the fallback is a relay-only phone app: one pairing screen and a background service that receives the watch’s requests over the Wearable Data Layer, signs them and forwards them. Nothing else in the design changes.
 
 ## 11. Network setup
 
@@ -1032,10 +1036,28 @@ The server is never exposed to the internet: clients reach it over WireGuard or 
 
 Paths B and C have the same shape: a machine on the internet takes connections in, and the home side dials out to it. No port is opened on the home router in either.
 
+### How the watch reaches the server
+
+There is no phone app. The watch app sends its own requests, and they travel watch to phone over Bluetooth, then through the phone’s WireGuard tunnel to the home server.
+
+What this rests on:
+
+- Android’s [network guide for Wear OS](https://developer.android.com/training/wearables/data/network-access) says a watch connected to a phone by Bluetooth generally has its traffic proxied through the phone, and that HTTP, TCP and UDP all work. It says nothing about a VPN on the phone.
+- Home Assistant users report both outcomes. Reaching a server on the phone’s own Wi-Fi network by its local address often fails over Bluetooth. Reaching the same server works when the phone has a VPN to the home network switched on; one [Galaxy Watch 4 owner](https://community.home-assistant.io/t/galaxy-watch-only-working-if-phone-is-connected-via-wifi-or-vpn/612305) found that with the phone always on the VPN, everything worked.
+- Dit always uses the VPN path. The phone keeps WireGuard on at home too, so the watch never depends on the case that fails.
+
+This is community evidence, not a documented guarantee, and it has not been tried on the author’s Galaxy Watch 8. Task 16 is where it is proved, before the rest of the watch app is built. If it fails there, the fallback is the relay-only phone app in section 10.
+
+Rules that follow from it:
+
+- The watch addresses the server by IP address, never by name. Name lookups from a watch through a phone’s VPN are a known source of failures.
+- The phone’s WireGuard tunnel stays on all the time.
+- The watch’s own Wi-Fi is kept off, or the owner accepts “server not reachable” whenever the watch chooses Wi-Fi over the phone.
+
 ### Path A: local only
 
 1. `pnpm install`, then `pnpm dev`. The server starts in mock mode on `127.0.0.1:8787` and serves the documents page.
-2. `pnpm sim pair` pairs a simulated device. `pnpm sim code .-` looks a code up and uploads it, exactly as the phone would.
+2. `pnpm sim pair` pairs a simulated device. `pnpm sim code .-` looks a code up and uploads it, exactly as the watch would.
 3. The Android apps run in emulators and reach the server with `adb reverse tcp:8787 tcp:8787`.
 4. To use a real card, set the Investec variables and `DIT_INVESTEC_MODE=live`.
 
@@ -1075,7 +1097,7 @@ The author’s setup:
 - The phone is enrolled in Tunneld as a WireGuard client. Tunneld shows the client config once and does not store its private key.
 - At home the phone connects to the gateway directly on UDP 51822. Away from home it connects to an enrolled VPS on UDP 51822, which forwards the packets to the gateway. The VPS is only a door: it never sees the client’s key.
 - A new client has no LAN access until the gateway grants it access to a specific device. The phone is granted access to the Mac mini only.
-- The phone app’s server address is the Mac mini’s subnet address and the Dit port. The Mac mini is given a fixed address.
+- The watch’s server address is the Mac mini’s subnet address and the Dit port. The Mac mini is given a fixed address.
 
 ### Transport security
 
@@ -1100,8 +1122,8 @@ Dit’s safety rests on five rules: the card declines by default, a fallback is 
 | Threat | Controls | What remains |
 | --- | --- | --- |
 | Card stolen, cloned or skimmed | Declines unless a document allows the purchase | Whatever the default allows, and whatever a live custom document allows until it ends |
-| Watch taken while unlocked | Watch screen lock; codes are not stored or shown on the watch; a thief must know a code | Someone who knows a code can upload that document. They cannot write a new one. |
-| Phone taken | Phone lock; secret in the Keystore; revoke the device on the documents page | Until revoked, the phone can upload existing documents and “Remove code” |
+| Watch taken while unlocked | Watch screen lock; codes are not stored or shown on the watch; a thief must know a code; the watch can be revoked on the documents page | Someone who knows a code can upload that document. They cannot write a new one. |
+| Phone taken | Phone lock; the phone holds no Dit secret; the documents page needs its password; the phone’s WireGuard peer can be removed | Until its WireGuard peer is removed, the phone can reach the documents page’s login, but not past its password |
 | “Remove code” used carelessly | Two-step confirm that states the card will allow everything | The card is fully open until the next upload |
 | An untimed custom document left on the card | The status line and the watch’s Ready screen always show what the card is running | It stays until the owner uploads something else |
 | Someone else on the tunnel or LAN | Every device request is signed; admin pages need a password; devices are paired with one-time codes | Requests are plain HTTP inside the subnet, so document names are visible to a device that can sniff it |
@@ -1122,7 +1144,7 @@ The default decides how much a thief can do and how much the owner depends on th
 | --- | --- | --- |
 | Investec client id, secret and API key | Server environment only | The repository, the web page, the apps, logs, card code |
 | Card key | Server environment only | Logs (masked to the last 4 characters), the apps |
-| Device secrets | Server database; phone Keystore | The watch, logs, any message body |
+| Device secrets | Server database; the watch’s Keystore | The phone, logs, any message body |
 | Documents page password | Stored as a hash in the environment | The repository, logs |
 | Morse codes | Server database | The watch, the card code |
 
@@ -1136,7 +1158,7 @@ The default decides how much a thief can do and how much the owner depends on th
 
 ### If a purchase is declined unexpectedly
 
-1. Check what the card is running, on the watch or phone.
+1. Check what the card is running, on the watch or the documents page.
 2. Upload the preset that covers the purchase, or pay within the default.
 3. If the server cannot be reached and the purchase must go through, switch off programmable card code for the card with Investec, then pay normally. Switch it back on afterwards and upload again.
 
@@ -1160,7 +1182,7 @@ A handful of facts about the card API and the devices are checked before anythin
 | V4 | Does the read-back return exactly what was saved? | Save, publish, read back, compare hashes and parse the `DIT` line | If whitespace differs, compare the parsed `DIT` data instead of the hash |
 | V5 | Does a timed document end by itself while the default keeps working? | Upload a preset ending one minute ahead; simulate before and after | Confirms flow B. Confirmed in the simulator on 19 December 2026; the default part is still to be checked with the real template. |
 | V6 | Are there rate limits on save and publish, and how long does a token last? | Ten uploads in ten minutes; note any refusals | A minimum gap between uploads, shown in the apps |
-| V7 | How long does watch to phone to server take, and does it work with the phone’s screen off? | A test message through the Wearable Data Layer and one HTTP call | A foreground service on the phone if needed |
+| V7 | Can the watch reach the server through the phone’s WireGuard tunnel over Bluetooth, and how long does a request take? | “Test connection” in task 16, with the watch’s Wi-Fi off: phone on mobile data, phone on home Wi-Fi, and WireGuard off | If it cannot, the fallback is the relay-only phone app in section 10 |
 | V8 | Can the phone, on mobile data, reach the Mac mini through Tunneld? | Open the server’s health endpoint from the phone | Fall back to path B |
 | V9 | Is a purchase charged to the card number without the card present, such as an online or recurring charge, seen by card code? | Simulate, and one small real online purchase | Whether the default must allow for such charges |
 
@@ -1173,9 +1195,9 @@ A handful of facts about the card API and the devices are checked before anythin
 | Investec client | Request shapes and error handling against recorded responses; the mock behaves like the live client | Vitest |
 | Server | The three rules; each result code; a failed save, publish and read-back; idempotent repeats; nonce and timestamp rejection; status for each kind of program; out-of-date detection | Vitest with the mock client |
 | End to end | Pair, resolve, upload, status and “Remove code” through the real HTTP API in mock mode | `scripts/sim` in CI |
-| Android shared | Morse decoding from touch timings; request signing | JUnit |
+| Watch | Morse decoding from touch timings; request signing | JUnit |
 
-The TypeScript and Kotlin signing code are tested against the same file of test vectors, `testdata/signing-vectors.json`, so the phone and the server cannot drift apart.
+The TypeScript and Kotlin signing code are tested against the same file of test vectors, `testdata/signing-vectors.json`, so the watch and the server cannot drift apart.
 
 ### Manual acceptance checks, on the real card
 
@@ -1204,7 +1226,7 @@ Investec judges the repository, a video of three minutes or less and a submissio
 | File | Must contain |
 | --- | --- |
 | `README.md` | The one-line pitch; the problem and who has it; a photo of the watch and card; the architecture diagram; how it works in five steps; an example document and the code it compiles to; the three setup paths with a link to `SETUP.md`; the video link; the safety summary; a “Built on Tunneld” section; team members and contributions; what existed before the challenge; a line that the author would be glad to help build this natively; licence |
-| `docs/SETUP.md` | Requirements; path A in under ten commands; getting Investec API credentials and the card key; switching to live mode; the guided default; a first-run checklist ending in a small real purchase; building and installing the two Android apps; pairing; troubleshooting |
+| `docs/SETUP.md` | Requirements; path A in under ten commands; getting Investec API credentials and the card key; switching to live mode; the guided default; a first-run checklist ending in a small real purchase; building and installing the watch app; pairing; troubleshooting |
 | `docs/NETWORK.md` | Path B with the hub scripts; path C with Tunneld; how to confirm the phone can reach the server |
 | `docs/ARCHITECTURE.md` | The diagram; each component’s job; the data flow for an upload and for a timed document ending; where secrets live |
 | `docs/API.md` | Every endpoint, its request and response, the signing scheme, result codes |
@@ -1229,8 +1251,8 @@ A short section in the README, not a second pitch. It says three things:
 | Part | Quantity | Role | Alternative for other builders |
 | --- | --- | --- | --- |
 | Investec Programmable Card | 1 | The card being controlled | None |
-| Samsung Galaxy Watch 8 | 1 | Morse input and haptic output | Any Wear OS 3 or later watch; or no watch, using the phone |
-| Android phone | 1 | Relay, signer and stand-alone client | Any Android 8 or later phone |
+| Samsung Galaxy Watch 8 | 1 | Morse input and haptic output | Any Wear OS 3 or later watch; or no watch, using the documents page in a phone’s browser |
+| Android phone | 1 | Carries the watch’s traffic and runs WireGuard. No Dit app. | Any Android 8 or later phone |
 | Mac mini | 1 | Runs the Dit server | Any always-on computer that runs Node, such as a Raspberry Pi |
 | NanoPi R3S | 1 | Runs Tunneld, the private gateway | Not needed on path B |
 | VPS | 1, monthly | The way in to the WireGuard network when away from home | Needed on paths B and C |
@@ -1278,7 +1300,7 @@ The build runs in six phases from 19 December 2026 to the deadline on Sunday 10 
 | --- | --- | --- |
 | Checks and compiler | 19 to 21 December 2026 | 1 to 6 |
 | Server and documents page | 22 to 27 December 2026 | 7 to 14 |
-| Phone and watch apps | 28 December 2026 to 3 January 2027 | 15 to 21 |
+| Watch app | 28 December 2026 to 3 January 2027 | 15 to 21 |
 | Hardening and tests | 4 to 7 January 2027 | Acceptance checks in section 13 |
 | Docs and demo video | 8 to 9 January 2027 | Section 14 |
 | Submit | 10 January 2027, by 23:59 SAST | Submission form |
@@ -1287,7 +1309,7 @@ Each phase starts only when the one before it works end to end; the server comes
 
 ### Build tasks, in order
 
-The server is built first, then the phone, then the watch. Each task is small enough for one session with a local coding model, names what it creates, and has a test that proves it is done. No task depends on a later one.
+The server is built first, then the documents page, then the watch. Each task is small enough for one session with a local coding model, names what it creates, and has a test that proves it is done. No task depends on a later one.
 
 | # | Task | Creates | Done when |
 | --- | --- | --- | --- |
@@ -1305,13 +1327,15 @@ The server is built first, then the phone, then the watch. Each task is small en
 | 12 | Documents page, read-only | `apps/web`: the list of sentences and the status line | The example library renders as in section 5 |
 | 13 | Sentence editor | Tokens, and the `and`, `or`, `for` behaviour | A new document can be written and saved with the keyboard alone |
 | 14 | Setup, preview and upload | Guided default, code view, sample purchases, upload and confirm flows, devices, history | A fresh install can go from no default to a verified upload on the page |
-| 15 | Android shared | Message types, signing, Morse decoder | JUnit passes, including the shared signing vectors |
-| 16 | Phone client | Setup, pairing, document list, confirm sheet, upload, status | A preset is uploaded to the real card from the phone; check V8 recorded |
-| 17 | Phone relay | The listener service for watch messages | A test message from the watch gets the server’s reply |
-| 18 | Watch input | The Ready and Entering screens, the Morse tree, haptics | Codes are decoded correctly on the watch, with no network |
-| 19 | Watch upload | Looking up, Confirm, Uploading, Live and Failed screens | The full path works from the wrist; check V7 recorded |
+| 15 | Watch foundations | `android/wear`: project setup, request signing, Morse decoder | JUnit passes, including the shared signing vectors; the app installs on the watch |
+| 16 | Watch connection | The Setup screen, pairing, and a signed status request | On the real watch, with its Wi-Fi off, “Test connection” shows the card’s status with the phone on mobile data and on home Wi-Fi, and fails with WireGuard off; check V7 recorded |
+| 17 | Removed | Nothing. There is no phone app. | Not applicable |
+| 18 | Watch input | The Ready and Entering screens, the Morse tree, haptics | Codes are decoded correctly on the watch |
+| 19 | Watch upload | Looking up, Confirm, Uploading, Live and Failed screens | A preset is uploaded to the real card from the wrist |
 | 20 | Watch end of timer | The Ended prompt and the Remove code screen | Both choices behave as section 9 says |
 | 21 | Network scripts | `scripts/wireguard`, `docs/NETWORK.md` | Path B works from a clean VM |
+
+Task 16 comes before any watch screens on purpose. It is the first moment the watch talks to the server through the phone’s tunnel, so if that path does not work, it is found before the rest of the watch app is built.
 
 Tasks 1 to 6 are the first phase, 7 to 14 the second, 15 to 21 the third. The fourth phase is the manual acceptance checks in section 13 and polish; the fifth is the documents and video in section 14.
 
@@ -1320,7 +1344,7 @@ Tasks 1 to 6 are the first phase, 7 to 14 the second, 15 to 21 the third. The fo
 1. The watch tile and complication.
 2. The hover links between the sentence and the code line (the code view itself stays).
 3. “Run on Investec” in the preview (local results stay).
-4. The phone’s countdown notification.
+4. The notification for the Ended prompt when the app is closed (the prompt inside the app stays).
 
 These are never cut, because they are what the entry is judged on: Morse input on the watch, the name-and-yes confirm, the default plus one custom document, the end time checked on the card, the read-back check, and the three setup paths.
 
@@ -1347,6 +1371,16 @@ The design is frozen. This section records what was settled so it is not reopene
 | How is the demo filmed? | Real purchases: declined, wrist tap, approved |
 | Which network paths are scripted? | A WireGuard hub on a VM, besides Tunneld and local-only |
 | What is built first? | The server |
+
+### Settled on 20 December 2026
+
+| Question | Decision |
+| --- | --- |
+| Does the phone have a Dit app? | No. The phone only carries the watch’s traffic over Bluetooth and keeps WireGuard on. |
+| How does the watch talk to the server? | Directly, with its own signed HTTP requests, through the phone’s connection. The watch has the internet permission. |
+| Where is the device secret? | On the watch, in the Keystore. The phone holds no Dit secret. |
+| How is Dit used without the watch? | The documents page, in the phone’s browser over the tunnel |
+| What if the watch cannot reach the server through the phone’s tunnel? | Found in task 16. The fallback is a relay-only phone app (section 10). |
 
 ### Still open
 
@@ -1381,7 +1415,7 @@ The design is frozen. This section records what was settled so it is not reopene
 | An upload takes minutes to reach the card | The demo needs a longer pause; daily use is unaffected because presets are set ahead | Measure with V3 before filming |
 | The default is set too tight for daily life | Declines on the author’s only card | The guided setup shows what the default approves; start generous and tighten |
 | The default is set too loose | A stolen card can do more | Same screen; the README says the default is the main dial |
-| Five links between wrist and card | More ways for an upload to fail | Each failure has its own message; the card never changes on a failure; the phone works without the watch |
+| Five links between wrist and card | More ways for an upload to fail | Each failure has its own message; the card never changes on a failure; the documents page works without the watch |
 | The watch app takes longer than planned | The demo lacks the physical input | Tasks 18 and 19 come before any polish; the tree drawing can be simplified |
 | A bug uploads a looser program than intended | Card open more than expected | Local evaluation before every upload; property tests; read-back; the audit log |
 | A local model drifts from the spec | Rework | The schema and card program are given in full; each task has a test; the settled table above is the reference |
