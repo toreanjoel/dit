@@ -1,4 +1,5 @@
 import { Library, renderSentence, type Document } from "@dit/schema";
+import { sentenceParts, type SentencePart } from "./sentence-parts.js";
 
 /** One document as the read-only list shows it. */
 export interface DocumentRow {
@@ -10,6 +11,8 @@ export interface DocumentRow {
   code: string | undefined;
   /** The sentence rendered from the clauses (SPEC section 5). */
   sentence: string;
+  /** The sentence as coloured parts, for the page to draw (task 14). */
+  parts: SentencePart[];
 }
 
 /** The shape `GET /admin/library` answers with. */
@@ -83,5 +86,6 @@ export function rowsFromLibrary(library: Library): DocumentRow[] {
     kind: document.kind,
     code: document.code,
     sentence: renderSentence(document),
+    parts: sentenceParts(document),
   }));
 }

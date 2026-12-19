@@ -231,24 +231,31 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
           notify();
         },
       );
+      if (clause.amount.cents === undefined) money.classList.add("token-empty");
       line.append(op, text(" "), money);
     }
     if (clause.shop.present) {
       line.append(text(" and only at "));
       const words = clause.shop.shop === undefined ? "___" : SHOP_TYPES[clause.shop.shop].words;
-      line.append(
-        token("shop", words, "Shop type: click to pick from the list, backspace to remove", () => {
+      const shopToken = token(
+        "shop",
+        words,
+        "Shop type: click to pick from the list, backspace to remove",
+        () => {
           if (clause.shop.shop === undefined) {
             pickShop(clause);
           } else {
             clause.shop.shop = undefined;
             notify();
           }
-        }, () => {
+        },
+        () => {
           clause.shop = { present: false, shop: undefined };
           notify();
-        }),
+        },
       );
+      if (clause.shop.shop === undefined) shopToken.classList.add("token-empty");
+      line.append(shopToken);
     }
     if (!clause.amount.present && !clause.shop.present && many) {
       // An empty clause is only shown while the owner is mid-way through
@@ -265,26 +272,26 @@ export function mountSentenceEditor(container: HTMLElement, options: EditorOptio
     if (editor.draft.minutes.present) {
       const minutes = editor.draft.minutes.minutes;
       line.append(text(" for the next "));
-      line.append(
-        token(
-          "minutes",
-          minutes === undefined ? "___" : String(minutes),
-          "Minutes: click to type a number, backspace to remove",
-          () =>
-            editNumber(
-              minutes === undefined ? undefined : minutes * 100,
-              "minutes",
-              (cents) => {
-                editor.draft.minutes.minutes = cents === undefined ? undefined : cents / 100;
-                notify();
-              },
-            ),
-          () => {
-            editor.draft.minutes = { present: false, minutes: undefined };
-            notify();
-          },
-        ),
+      const minutesToken = token(
+        "minutes",
+        minutes === undefined ? "___" : String(minutes),
+        "Minutes: click to type a number, backspace to remove",
+        () =>
+          editNumber(
+            minutes === undefined ? undefined : minutes * 100,
+            "minutes",
+            (cents) => {
+              editor.draft.minutes.minutes = cents === undefined ? undefined : cents / 100;
+              notify();
+            },
+          ),
+        () => {
+          editor.draft.minutes = { present: false, minutes: undefined };
+          notify();
+        },
       );
+      if (minutes === undefined) minutesToken.classList.add("token-empty");
+      line.append(minutesToken, text(" minutes"));
     }
     line.append(text("."));
 

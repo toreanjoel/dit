@@ -43,7 +43,7 @@ const deck = document.querySelector<HTMLElement>("#deck")!;
  * @param row - the document as the page shows it.
  * @returns the page element.
  */
-function documentPage(row: { name: string; kind: string; code: string | undefined; sentence: string }): HTMLElement {
+function documentPage(row: { name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
   const page = document.createElement("section");
   page.className = "page page-doc";
   const inner = document.createElement("div");
@@ -56,7 +56,18 @@ function documentPage(row: { name: string; kind: string; code: string | undefine
   name.textContent = row.name;
   const sentence = document.createElement("p");
   sentence.className = "doc-sentence";
-  sentence.textContent = row.sentence;
+  // The keywords are coloured, the same colours the editor's tokens use, so
+  // a saved document and a draft look alike (SPEC section 8).
+  for (const part of row.parts) {
+    if (part.kind === "text") {
+      sentence.append(document.createTextNode(part.text));
+    } else {
+      const span = document.createElement("span");
+      span.className = `part part-${part.kind}`;
+      span.textContent = part.text;
+      sentence.append(span);
+    }
+  }
   inner.append(kind, name, sentence);
   if (row.code !== undefined) {
     const code = document.createElement("p");
