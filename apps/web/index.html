@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dit — documents</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <main id="app">
@@ -55,6 +61,9 @@
       <dialog id="settings-dialog" class="settings-dialog" aria-label="Settings">
         <div class="settings-head">
           <h2 class="page-title">Settings</h2>
+          <button class="btn icon-btn add-btn" id="add-document" type="button" aria-label="New document" title="New document">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
           <button class="btn icon-btn" id="settings-close" type="button" aria-label="Close settings">✕</button>
         </div>
         <section class="settings-section">
@@ -70,6 +79,10 @@
       </dialog>
 
       <p id="upload-notice" class="upload-notice" role="status" aria-live="polite" hidden></p>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+            <button class="btn icon-btn" id="settings-button" type="button" aria-label="Settings" title="Settings">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10.5" cy="3.5" r="1.6" fill="var(--paper)" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="8" r="1.6" fill="var(--paper)" stroke="currentColor" stroke-width="1.4"/><circle cx="10.5" cy="12.5" r="1.6" fill="var(--paper)" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
       <button class="btn icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme"></button>
 
       <nav id="deck-nav" class="deck-nav" hidden>
@@ -78,17 +91,8 @@
           <span id="page-label" class="page-label"></span>
           <button class="btn nav-btn" id="next-page" aria-label="Next page">→</button>
         </div>
-        <div class="nav-row">
-          <button class="btn icon-btn add-btn" id="add-document" type="button" aria-label="New document" title="New document">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          </button>
-          <button class="btn icon-btn" id="settings-button" type="button" aria-label="Settings" title="Settings">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10.5" cy="3.5" r="1.6" fill="var(--paper)" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="8" r="1.6" fill="var(--paper)" stroke="currentColor" stroke-width="1.4"/><circle cx="10.5" cy="12.5" r="1.6" fill="var(--paper)" stroke="currentColor" stroke-width="1.4"/></svg>
-          </button>
-        </div>
       </nav>
 
-      <p id="status" class="status" role="status"></p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
