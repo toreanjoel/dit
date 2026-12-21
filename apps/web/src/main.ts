@@ -143,6 +143,7 @@ const deck = document.querySelector<HTMLElement>("#deck")!;
 function documentPage(row: { id: string; name: string; kind: string; code: string | undefined; parts: { kind: string; text: string }[] }): HTMLElement {
   const page = document.createElement("section");
   page.className = "page page-doc";
+  page.hidden = false;
   page.dataset.documentId = row.id;
   const inner = document.createElement("div");
   inner.className = "page-inner doc-page";
@@ -425,7 +426,9 @@ function draw(response: unknown): void {
     deck.insertBefore(documentPage(row), editorPage);
   }
   showSetupOrDeck(page.library !== null && page.library.default !== null);
-  updatePageLabel();
+  deck.classList.toggle("one-doc", page.rows.length === 1);
+  deck.classList.toggle("few", page.rows.length === 2 || page.rows.length === 3);
+  deck.classList.toggle("many", page.rows.length >= 4);
 }
 
 /**
@@ -438,20 +441,11 @@ function draw(response: unknown): void {
  */
 function showSetupOrDeck(hasDefault: boolean): void {
   document.querySelector<HTMLElement>("#setup-page")!.hidden = hasDefault;
-  document.querySelector<HTMLElement>("#editor-page")!.hidden = !hasDefault;
+  document.querySelector<HTMLElement>("#editor-page")!.hidden = true;
   document.querySelector<HTMLButtonElement>("#add-document")!.hidden = !hasDefault;
   if (hasDefault) resetSetup();
 }
 
-/** The pages of the deck, in order; hidden pages do not count. */
-function pages(): HTMLElement[] {
-  return Array.from(deck.querySelectorAll<HTMLElement>(".page")).filter((page) => !page.hidden);
-}
-
-/** The index of the page in view. */
-function currentIndex(): number {
-  return Math.round(deck.scrollLeft / deck.clientWidth);
-}
 
 /**
  * Show that a document was saved and show it: the status line says so, the
@@ -463,38 +457,24 @@ function currentIndex(): number {
 function showSaved(id: string, name: string): void {
   const status = document.querySelector<HTMLElement>("#status")!;
   status.textContent = `Saved ${name}.`;
-  const all = pages();
-  const index = all.findIndex((page) => page.dataset.documentId === id);
-  if (index >= 0) goToPage(index);
-  updatePageLabel();
+  // Back to the column: the new-document page steps aside, the list shows,
+  // and the saved document scrolls into view.
+  document.querySelector<HTMLElement>("#editor-page")!.hidden = true;
+  for (const page of deck.querySelectorAll<HTMLElement>(".page")) {
+    if (!page.classList.contains("page-doc")) continue;
+    page.hidden = false;
+  }
+  document.querySelector<HTMLButtonElement>("#add-document")!.hidden = false;
+  const target = deck.querySelector<HTMLElement>(`.page-doc[data-document-id="${id}"]`);
+  target?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-/** Move to a page of the deck. */
-function goToPage(index: number): void {
-  const all = pages();
-  const clamped = Math.max(0, Math.min(index, all.length - 1));
-  deck.scrollTo({ left: clamped * deck.clientWidth, behavior: "smooth" });
-}
 
-/** Keep the page label and the arrow buttons in step with the scroll. */
-function updatePageLabel(): void {
-  const all = pages();
-  const index = currentIndex();
-  const label = document.querySelector<HTMLElement>("#page-label")!;
-  label.textContent = all.length > 0 ? `${index + 1} / ${all.length}` : "";
-  document.querySelector<HTMLButtonElement>("#prev-page")!.disabled = index <= 0;
-  document.querySelector<HTMLButtonElement>("#next-page")!.disabled = index >= all.length - 1;
-  // No Add button while the new document page is the one in view.
-  const editorPage = document.querySelector<HTMLElement>("#editor-page")!;
-  document.querySelector<HTMLButtonElement>("#add-document")!.hidden =
-    editorPage.hidden || all[index] === editorPage;
-}
 
 /** Show the sign-in page and clear the status line. */
 function showLogin(message: string | null): void {
   document.querySelector<HTMLElement>("#login-page")!.hidden = false;
   deck.hidden = true;
-  document.querySelector<HTMLElement>("#deck-nav")!.hidden = true;
   document.querySelector<HTMLElement>("#status")!.textContent = message ?? "Not signed in.";
   document.querySelector<HTMLInputElement>("#password")!.focus();
 }
@@ -503,7 +483,10 @@ function showLogin(message: string | null): void {
 function hideLogin(): void {
   document.querySelector<HTMLElement>("#login-page")!.hidden = true;
   deck.hidden = false;
-  document.querySelector<HTMLElement>("#deck-nav")!.hidden = false;
+  for (const page of deck.querySelectorAll<HTMLElement>(".page")) {
+    if (!page.classList.contains("page-doc")) continue;
+    page.hidden = false;
+  }
 }
 
 /** Load the library and draw it; show the sign-in page when not signed in. */
@@ -866,37 +849,25 @@ document.querySelector<HTMLFormElement>("#login")!.addEventListener("submit", (e
   void signIn(password);
 });
 
-// Deck navigation: the buttons, the arrow keys, the scroll wheel, and the
-// scroll itself. The Add button always jumps to the editor page, and the
-// wheel moves one page at a time, so the deck works without a mouse.
-document.querySelector<HTMLButtonElement>("#prev-page")!.addEventListener("click", () => goToPage(currentIndex() - 1));
-document.querySelector<HTMLButtonElement>("#next-page")!.addEventListener("click", () => goToPage(currentIndex() + 1));
-document.querySelector<HTMLButtonElement>("#add-document")!.addEventListener("click", () => goToPage(pages().length - 1));
-deck.addEventListener("scroll", updatePageLabel, { passive: true });
-let wheelLock = false;
-deck.addEventListener(
-  "wheel",
-  (event) => {
-    if (wheelLock || Math.abs(event.deltaY) < 20) return;
-    // A page whose content is taller than the screen scrolls its own
-    // content first; the wheel only changes pages when there is nothing to
-    // scroll (SPEC section 8: one page at a time).
-    const pageEl = (event.target as HTMLElement | null)?.closest<HTMLElement>(".page");
-    if (pageEl !== undefined && pageEl !== null && pageEl.scrollHeight > pageEl.clientHeight + 4) return;
-    event.preventDefault();
-    wheelLock = true;
-    goToPage(currentIndex() + (event.deltaY > 0 ? 1 : -1));
-    setTimeout(() => {
-      wheelLock = false;
-    }, 450);
-  },
-  { passive: false },
-);
+// The new-document page replaces the column while writing; saving or closing
+// returns to the list (SPEC section 8).
+document.querySelector<HTMLButtonElement>("#add-document")!.addEventListener("click", () => {
+  for (const page of deck.querySelectorAll<HTMLElement>(".page")) page.hidden = true;
+  document.querySelector<HTMLElement>("#editor-page")!.hidden = false;
+  document.querySelector<HTMLButtonElement>("#add-document")!.hidden = true;
+  document.querySelector<HTMLElement>("#editor-page")!.scrollIntoView({ block: "center" });
+});
+
+// Escape leaves the new-document page and returns to the list.
 document.addEventListener("keydown", (event) => {
-  const target = event.target as HTMLElement | null;
-  if (target !== null && ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(target.tagName)) return;
-  if (event.key === "ArrowRight") goToPage(currentIndex() + 1);
-  if (event.key === "ArrowLeft") goToPage(currentIndex() - 1);
+  if (event.key !== "Escape") return;
+  const editorPage = document.querySelector<HTMLElement>("#editor-page")!;
+  if (editorPage.hidden) return;
+  for (const page of deck.querySelectorAll<HTMLElement>(".page-doc")) page.hidden = false;
+  document.querySelector<HTMLElement>("#setup-page")!.hidden =
+    savedLibrary?.default !== null && savedLibrary?.default !== undefined;
+  editorPage.hidden = true;
+  document.querySelector<HTMLButtonElement>("#add-document")!.hidden = false;
 });
 
 void load();
